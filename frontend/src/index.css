@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-surface text-ink font-sans antialiased;
+  }
+  * { scrollbar-width: thin; scrollbar-color: #D9D4EC transparent; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: #D9D4EC; border-radius: 99px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  :focus-visible { @apply outline-none ring-2 ring-brand/50 ring-offset-2 ring-offset-white; }
+}
+
+@layer components {
+  .card { @apply bg-white rounded-2xl shadow-card border border-[#ECE9F6]; }
+  .label { @apply block text-sm font-medium text-ink mb-1.5; }
+  .field {
+    @apply w-full rounded-xl border border-[#DDD8EE] bg-white px-3.5 py-2.5 text-sm text-ink
+           placeholder:text-[#A5A2BC] transition focus:border-brand focus:ring-4 focus:ring-brand/10 focus:outline-none;
+  }
+  .field-error { @apply border-danger focus:border-danger focus:ring-danger/10; }
+  .hint { @apply mt-1 text-xs text-danger; }
+  .table-scroll { @apply w-full overflow-x-auto; }
+  .th { @apply px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-ink-muted whitespace-nowrap; }
+  .td { @apply px-4 py-3.5 text-sm text-ink whitespace-nowrap; }
+  .link { @apply text-brand font-medium hover:text-brand-deep transition; }
+}
