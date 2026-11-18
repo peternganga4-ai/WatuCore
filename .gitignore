@@ -24,3 +24,20 @@ Thumbs.db
 
 # Vite cache
 .vite/
+
+# Python backend
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+.venv/
+venv/
+env/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+instance/
