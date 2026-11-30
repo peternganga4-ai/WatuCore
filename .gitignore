@@ -41,3 +41,22 @@ ENV/
 .coverage
 htmlcov/
 instance/
+
+# Databases, dumps and backups (never commit real data)
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sql
+*.dump
+
+# Keys, certificates and credentials
+*.pem
+*.key
+*.p12
+id_rsa*
+credentials.json
+
+# User uploads and local Flask settings
+uploads/
+.flaskenv
