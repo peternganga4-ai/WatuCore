@@ -1,9 +1,18 @@
-# PeopleCore HRMS backend — Python 3.11+
+# Watucore HRMS backend — Python 3.11+
 Flask==3.0.3
 Flask-SQLAlchemy==3.1.1
 Flask-Migrate==4.0.7
+# Pinned: Flask-Migrate does not pin it. 1.20.1 verified with the frozen baseline
+# migrations (Batch 12); re-run the migration check on a _test database before upgrading.
+alembic==1.20.1
 Flask-JWT-Extended==4.6.0
+# Pinned: Flask-JWT-Extended does not pin it; 2.15.1 verified (string sub, HS256, rejects
+# tampered/alg=none/expired tokens). Re-run tests/test_token_security.py before upgrading.
+PyJWT==2.15.1
 Flask-Bcrypt==1.0.1
+# Pinned: Flask-Bcrypt does not pin it. 5.0.0 raises on passwords over 72 bytes, so
+# app/core/password_policy.py rejects them first (tests/test_password_*.py).
+bcrypt==5.0.0
 Flask-Cors==4.0.1
 SQLAlchemy==2.0.48
 marshmallow==3.21.2
