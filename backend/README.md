@@ -1,6 +1,6 @@
-# PeopleCore HRMS
+# Watucore HRMS
 
-PeopleCore is a Flask/PostgreSQL HRMS API and React/Vite web client. Tenant data is scoped from the authenticated user record; the API ignores client-supplied organisation identifiers for authorization.
+Watucore is a Flask/PostgreSQL HRMS API and React/Vite web client. Tenant data is scoped from the authenticated user record; the API ignores client-supplied organisation identifiers for authorization.
 
 ## Requirements
 
@@ -13,8 +13,8 @@ PeopleCore is a Flask/PostgreSQL HRMS API and React/Vite web client. Tenant data
 Create a local database and role (use your own strong password):
 
 ```sql
-CREATE ROLE peoplecore LOGIN PASSWORD 'choose-a-local-password';
-CREATE DATABASE peoplecore_dev OWNER peoplecore;
+CREATE ROLE watucore LOGIN PASSWORD 'choose-a-local-password';
+CREATE DATABASE watucore_dev OWNER watucore;
 ```
 
 From the backend directory, create a virtual environment, install dependencies, and copy `.env.example` to `.env`. Set `DATABASE_URL`, `SECRET_KEY`, `JWT_SECRET_KEY`, `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD`, and `SEED_DEMO_PASSWORD` to local values. Do not commit `.env`.
@@ -61,7 +61,13 @@ pytest -q
 Build the frontend without replacing the checked-in/local `dist` directory:
 
 ```bash
-npm run build -- --outDir /tmp/peoplecore-frontend-build
+npm run build -- --outDir /tmp/watucore-frontend-build
+```
+
+Frontend security helpers (HTML escaping, CSV formula neutralising) have unit tests that use Node's built-in runner, so no extra packages are needed. From `frontend/`:
+
+```bash
+node --test 'src/**/*.test.js'
 ```
 
 ## Migrations
@@ -70,8 +76,6 @@ Apply forward migrations with `flask db upgrade`. Do not run `flask db downgrade
 
 ## Security and deployment notes
 
-- Set distinct, randomly generated `SECRET_KEY` and `JWT_SECRET_KEY` values in production.
-- Configure exact trusted CORS origins and SMTP. Set `PROXY_FIX_COUNT` only to the number of reverse proxies you control.
-- Put the API behind HTTPS and a production WSGI server, for example `gunicorn 'app:create_app()'`.
-- Tenant-owned service queries filter by authenticated organisation. Do not add authorization based on `X-Organisation-Id` or any request-body organisation field.
-- The current statutory seed schedules are demo data, not legal or tax advice.
+Production start-up checks, launch blockers and data-handling rules are in
+[`docs/security-and-deployment.md`](docs/security-and-deployment.md). The full
+production runbook is in [`../deploy/README.md`](../deploy/README.md).
