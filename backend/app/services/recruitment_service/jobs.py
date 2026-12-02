@@ -3,10 +3,11 @@
 from datetime import date
 from sqlalchemy import func
 
-from app.core.errors import NotFoundError, ValidationError
+from app.core.errors import NotFoundError
 from app.extensions import db
-from app.models import Department, Employee, JobPosting
+from app.models import JobPosting
 from app.services.audit_service import audit
+from .references import check_references
 
 
 STAGES = ("Applied", "Shortlisted", "Interviewed", "Offered", "Hired", "Rejected")
@@ -51,18 +52,7 @@ def _next_reference(organisation_id: int) -> str:
 
 def create_job(principal, payload: dict) -> dict:
     org_id = principal.organisation_id
-    if payload.get("department_id"):
-        dept = db.session.query(Department).filter_by(
-            id=payload["department_id"], organisation_id=org_id).one_or_none()
-        if not dept:
-            raise ValidationError({"departmentId": ["Select a department from your organisation."]})
-    if payload.get("hiring_manager_id"):
-        manager = db.session.query(Employee).filter_by(
-            id=payload["hiring_manager_id"], organisation_id=org_id).one_or_none()
-        if not manager:
-            raise ValidationError({"hiringManagerId": ["Select a manager from your organisation."]})
-        payload["hiring_manager_name"] = manager.full_name
-
+    check_references(org_id, payload)
     status = payload.get("status", "Draft")
     job = JobPosting(
         organisation_id=org_id,
@@ -80,6 +70,7 @@ def create_job(principal, payload: dict) -> dict:
 
 def update_job(principal, job_id: int, payload: dict) -> dict:
     job = get_job(principal.organisation_id, job_id)
+    check_references(principal.organisation_id, payload)
     if payload.get("status") == "Open" and job.status != "Open":
         job.posted_on = job.posted_on or date.today()
     if payload.get("status") == "Closed" and job.status != "Closed":
