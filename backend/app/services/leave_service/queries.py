@@ -1,5 +1,7 @@
 """Reading leave requests within the caller's scope (tenant, department, self)."""
 
+from sqlalchemy import false
+
 from app.core.errors import NotFoundError, PermissionError_
 from app.core.permissions import Permission
 from app.extensions import db
@@ -27,10 +29,11 @@ def pending_for(principal) -> list[dict]:
     if principal.employee_id:  # an approver's queue never includes their own requests
         query = query.filter(LeaveRequest.employee_id != principal.employee_id)
     if principal.has(Permission.LEAVE_VIEW_DEPARTMENT) and not principal.has(Permission.LEAVE_VIEW_ANY):
-        conditions = [Employee.manager_id == principal.employee_id]
+        # NULL ids never match: an unlinked approver must not see every unmanaged employee.
+        conditions = [Employee.manager_id == principal.employee_id] if principal.employee_id else []
         if principal.department_id:
             conditions.append(Employee.department_id == principal.department_id)
-        query = query.filter(db.or_(*conditions))
+        query = query.filter(db.or_(false(), *conditions))
     return [r.to_dict() for r in query.order_by(LeaveRequest.start_date).all()]
 
 
@@ -42,8 +45,10 @@ def get_request(principal, request_id: int) -> LeaveRequest:
         raise NotFoundError("That leave request could not be found.")
     can_view_department = (principal.has(Permission.LEAVE_VIEW_DEPARTMENT)
                            and request.employee and (
-                               request.employee.department_id == principal.department_id
-                               or request.employee.manager_id == principal.employee_id))
+                               (principal.department_id is not None
+                                and request.employee.department_id == principal.department_id)
+                               or (principal.employee_id is not None
+                                   and request.employee.manager_id == principal.employee_id)))
     if (request.employee_id != principal.employee_id
             and not principal.has(Permission.LEAVE_VIEW_ANY)
             and not can_view_department):
