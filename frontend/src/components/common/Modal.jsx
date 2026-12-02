@@ -1,11 +1,14 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import cn from '../../utils/cn';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 
 const widths = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl' };
 
 export default function Modal({ open, onClose, title, subtitle, children, footer, size = 'md' }) {
+  const dialogRef = useRef(null);
+  useFocusTrap(dialogRef, open);
   useEffect(() => {
     if (!open) return;
     const onKey = (e) => e.key === 'Escape' && onClose?.();
@@ -28,6 +31,8 @@ export default function Modal({ open, onClose, title, subtitle, children, footer
         aria-hidden="true"
       />
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -52,7 +57,12 @@ export default function Modal({ open, onClose, title, subtitle, children, footer
         </div>
         <div className="px-5 sm:px-6 py-5 overflow-y-auto">{children}</div>
         {footer && (
-          <div className="px-5 sm:px-6 py-4 border-t border-[#F0EDF8] flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+          <div
+            className={cn(
+              'px-5 sm:px-6 py-4 border-t border-[#F0EDF8]',
+              'flex flex-col-reverse sm:flex-row sm:justify-end gap-2'
+            )}
+          >
             {footer}
           </div>
         )}
