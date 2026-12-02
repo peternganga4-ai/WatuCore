@@ -22,6 +22,7 @@ import EmployeeProfile from '../pages/employees/EmployeeProfile';
 import AttendancePage from '../pages/attendance/AttendancePage';
 import LeavePage from '../pages/leave/LeavePage';
 import PayrollPage from '../pages/payroll/PayrollPage';
+import MyPayslipsPage from '../pages/payroll/MyPayslipsPage';
 import ReportsPage from '../pages/reports/ReportsPage';
 import RecruitmentPage from '../pages/recruitment/RecruitmentPage';
 import PerformancePage from '../pages/performance/PerformancePage';
@@ -32,6 +33,9 @@ import HelpPage from '../pages/help/HelpPage';
 import PlatformPage from '../pages/platform/PlatformPage';
 import UsersPage from '../pages/admin/UsersPage';
 import ProfilePage from '../pages/profile/ProfilePage';
+import ChangePasswordPage from '../pages/profile/ChangePasswordPage';
+import MyDocumentsPage from '../pages/documents/MyDocumentsPage';
+import EmployeeRequestsPage from '../pages/requests/EmployeeRequestsPage';
 import { useAuth } from '../context/AuthContext';
 
 /** Dashboard picks the right variant from the authenticated session state. */
@@ -58,6 +62,8 @@ export default function AppRoutes() {
 
       {/* Signed-in workspace */}
       <Route element={<RequireAuth />}>
+        {/* Outside AppLayout: usable while other API calls are refused (forced change). */}
+        <Route path="/app/change-password" element={<ChangePasswordPage />} />
         <Route path="/app" element={<AppLayout />}>
           <Route element={<RequireRole />}>
             <Route index element={<Navigate to="/app/dashboard" replace />} />
@@ -70,6 +76,7 @@ export default function AppRoutes() {
             <Route path="attendance" element={<AttendancePage />} />
             <Route path="leave" element={<LeavePage />} />
             <Route path="payroll" element={<PayrollPage />} />
+            <Route path="payslips" element={<MyPayslipsPage />} />
             <Route path="recruitment" element={<RecruitmentPage />} />
             <Route path="performance" element={<PerformancePage />} />
             <Route path="reports" element={<ReportsPage />} />
@@ -80,6 +87,8 @@ export default function AppRoutes() {
             <Route path="help" element={<HelpPage />} />
             <Route path="platform" element={<PlatformPage />} />
             <Route path="users" element={<UsersPage />} />
+            <Route path="documents" element={<MyDocumentsPage />} />
+            <Route path="requests" element={<EmployeeRequestsPage />} />
           </Route>
         </Route>
       </Route>
