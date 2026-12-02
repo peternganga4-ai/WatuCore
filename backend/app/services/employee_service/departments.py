@@ -30,17 +30,20 @@ def list_departments(organisation_id: int, include_counts=True) -> list[dict]:
     return result
 
 
+def _check_head(org_id: int, head_id) -> None:
+    """A department head must be an employee of the same organisation."""
+    if head_id and not db.session.query(Employee.id).filter_by(
+            id=head_id, organisation_id=org_id).first():
+        raise ValidationError({"headId": ["Select a head from your organisation."]})
+
+
 def create_department(principal, payload: dict) -> dict:
     org_id = principal.organisation_id
     if db.session.query(Department.id).filter(
             Department.organisation_id == org_id,
             func.lower(Department.name) == payload["name"].lower()).first():
         raise ConflictError("A department with that name already exists.")
-    if payload.get("head_employee_id"):
-        head = db.session.query(Employee).filter_by(
-            id=payload["head_employee_id"], organisation_id=org_id).one_or_none()
-        if not head:
-            raise ValidationError({"headId": ["Select a head from your organisation."]})
+    _check_head(org_id, payload.get("head_employee_id"))
     dept = Department(organisation_id=org_id, **payload)
     dept.name = dept.name.strip()
     db.session.add(dept)
@@ -64,6 +67,7 @@ def update_department(principal, department_id: int, payload: dict) -> dict:
             Department.id != dept.id).first()
         if clash:
             raise ConflictError("A department with that name already exists.")
+    _check_head(principal.organisation_id, payload.get("head_employee_id"))
     for key, value in payload.items():
         if hasattr(dept, key) and value is not None:
             setattr(dept, key, value)
