@@ -1,31 +1,73 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Briefcase, CalendarDays, Mail, MapPin, Phone } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import PageHeader from '../../components/layout/PageHeader';
 import Card from '../../components/common/Card';
-import Avatar from '../../components/common/Avatar';
-import Badge, { StatusBadge } from '../../components/common/Badge';
 import Button from '../../components/common/Button';
 import { Loader } from '../../components/common/Spinner';
 import ErrorState from '../../components/common/ErrorState';
-import useAsync from '../../hooks/useAsync';
-import { authService } from '../../services/auth';
-import { dateLong } from '../../utils/format';
+import { useAuth } from '../../context/AuthContext';
+import { useUI } from '../../context/UIContext';
+import { canAccess } from '../../utils/permissions';
+import { useMyRecord } from './useMyRecord';
+import { useContactEdit } from './useContactEdit';
+import ProfileSummaryCard from './components/ProfileSummaryCard';
+import EmploymentDetails from './components/EmploymentDetails';
+import ContactDetails from './components/ContactDetails';
+import ContactEditModal from './components/ContactEditModal';
+import ChangeRequestsCard from './components/ChangeRequestsCard';
+import ChangeRequestModal from './components/ChangeRequestModal';
+import { useChangeRequests } from './useChangeRequests';
+import { useProfilePhoto } from './useProfilePhoto';
 
+/** "My profile": the caller's own employment record and self-service contact details. */
 export default function ProfilePage() {
-  const { data, loading, error, reload } = useAsync(() => authService.me(), []);
+  const { role } = useAuth();
+  const { toast } = useUI();
+  const { data, loading, error, reload } = useMyRecord();
+  const editor = useContactEdit({ record: data?.record, reload, toast });
+  const photo = useProfilePhoto(data?.record, toast);
+  const changes = useChangeRequests({ enabled: !!data?.record, toast });
   if (loading) return <Loader label="Loading your profile…" />;
   if (error) return <ErrorState description={error} onRetry={reload} />;
-  const user = data;
-  const employee = data.employee;
+
+  const { account, record } = data;
+  // HR-side record screen: only for roles that can open it (the API still decides).
+  const fullRecordPath = record && `/app/employees/${record.id}`;
   return (
     <div>
-      <PageHeader title="My profile" description="Your personal and employment information." actions={employee && <Button variant="outline" as={Link} to={`/app/employees/${employee.id}`} iconRight={ArrowRight}>View full record</Button>} />
+      <PageHeader
+        title="My profile"
+        description="Your employment record and the contact details you maintain."
+        actions={(
+          <>
+            <Button variant="outline" as={Link} to="/app/change-password">Change password</Button>
+            {record && canAccess(role, fullRecordPath) && (
+              <Button variant="outline" as={Link} to={fullRecordPath} iconRight={ArrowRight}>
+                View HR record
+              </Button>
+            )}
+          </>
+        )}
+      />
       <div className="grid gap-5 lg:grid-cols-[300px_1fr]">
-        <Card className="h-fit text-center"><Avatar name={user?.name} size="xl" /><h2 className="mt-3 text-[16px] font-bold text-ink">{employee?.name || user?.name || 'Employee'}</h2><p className="mt-1 text-[12.5px] text-ink-muted">{employee?.position || user?.title || 'Team member'}</p><div className="mt-3 flex justify-center gap-2">{employee && <StatusBadge status={employee.status} />}<Badge tone="neutral">{employee?.employmentType || user?.role?.replace(/_/g, ' ')}</Badge></div></Card>
-        <Card header={{ title: 'Employment information', subtitle: 'Details associated with your employee record' }}>
-          {employee ? <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2">{[[Mail, 'Email', employee.email], [Phone, 'Phone', employee.phone], [Briefcase, 'Department', employee.department], [Briefcase, 'Position', employee.position], [MapPin, 'Location', employee.location], [CalendarDays, 'Joined', dateLong(employee.joiningDate)]].map(([Icon, label, value]) => <div key={label}><dt className="flex items-center gap-1.5 text-[11px] uppercase tracking-wide text-ink-muted"><Icon size={12} />{label}</dt><dd className="mt-1 text-[13px] font-medium text-ink">{value || '—'}</dd></div>)}</dl> : <p className="text-[13px] leading-relaxed text-ink-muted">Your account is not linked to an employee record yet. Contact HR if you think this is an error.</p>}
-        </Card>
+        <ProfileSummaryCard account={account} record={record} photo={photo} />
+        {record ? (
+          <div className="space-y-5">
+            <EmploymentDetails record={record} />
+            <ContactDetails record={record} onEdit={editor.open} />
+            <ChangeRequestsCard changes={changes} />
+          </div>
+        ) : (
+          <Card header={{ title: 'Employment record' }}>
+            <p className="text-[13px] leading-relaxed text-ink-muted">
+              Your account is not linked to an employee record yet. Contact HR if you think this is
+              an error.
+            </p>
+          </Card>
+        )}
       </div>
+      <ContactEditModal editor={editor} />
+      <ChangeRequestModal changes={changes} />
     </div>
   );
 }
