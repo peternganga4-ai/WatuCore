@@ -1,3 +1,4 @@
+// Whole shillings by default: payroll rounds amounts on the server.
 export const currency = (value, code = 'KES', max = 0) =>
   new Intl.NumberFormat('en-KE', {
     style: 'currency',
@@ -55,4 +56,5 @@ export const initials = (name = '') =>
     .map((n) => n[0].toUpperCase())
     .join('');
 
+// UTC date: between midnight and 03:00 in Nairobi this is still yesterday.
 export const todayISO = () => new Date().toISOString().slice(0, 10);
