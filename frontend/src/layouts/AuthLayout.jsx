@@ -47,7 +47,7 @@ export default function AuthLayout() {
         </div>
 
         <p className="relative text-[11.5px] text-white/35">
-          © {new Date().getFullYear()} PeopleCore Technologies Ltd · Nairobi, Kenya
+          © {new Date().getFullYear()} Watucore · Nairobi, Kenya
         </p>
       </div>
 
