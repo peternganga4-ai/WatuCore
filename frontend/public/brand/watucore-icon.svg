@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Watucore">
+  <!-- Watucore "Connected Core": three people (nodes) who work with each other (edges),
+       each linked to a shared central core. Tile colour = brand.DEFAULT (#5B2BEF).
+       Single source of the icon: used as the favicon and inside the Logo component. -->
+  <rect width="64" height="64" rx="16" fill="#5B2BEF"/>
+  <path d="M32 17L18.1 41H45.9Z" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="3" stroke-linejoin="round"/>
+  <g stroke="#FFFFFF" stroke-width="4" stroke-linecap="round">
+    <path d="M32 33V17M32 33L18.1 41M32 33L45.9 41"/>
+  </g>
+  <g fill="#FFFFFF">
+    <circle cx="32" cy="17" r="5"/>
+    <circle cx="18.1" cy="41" r="5"/>
+    <circle cx="45.9" cy="41" r="5"/>
+    <circle cx="32" cy="33" r="7"/>
+  </g>
+  <circle cx="32" cy="33" r="2.6" fill="#5B2BEF"/>
+</svg>
