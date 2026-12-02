@@ -3,8 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 /**
  * Loads data from a service function and exposes {data, loading, error, reload}.
  *
- * Every service already returns a promise shaped like a real HTTP call, so pages
- * never need to know whether the payload came from mock data or the Flask API.
+ * Every page loads API data through this one shape, so loading and error states
+ * look the same everywhere.
  * `deps` behaves like useEffect deps and triggers a refetch when it changes.
  */
 export default function useAsync(fn, deps = [], initial = null) {
@@ -12,7 +12,9 @@ export default function useAsync(fn, deps = [], initial = null) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const fnRef = useRef(fn);
+  // reload() always calls the latest function, so it sees current props and state.
   fnRef.current = fn;
+  // Results arriving after unmount are dropped, so a slow request never updates a closed page.
   const aliveRef = useRef(true);
 
   const load = useCallback(async () => {
@@ -57,6 +59,7 @@ export function useAction(fn) {
         return await fn(...args);
       } catch (err) {
         setError(err?.message || 'The action could not be completed.');
+        // Re-thrown so each caller decides how to report it; `error` only mirrors the message.
         throw err;
       } finally {
         setPending(null);

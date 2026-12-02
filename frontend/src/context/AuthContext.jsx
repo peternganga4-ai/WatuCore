@@ -5,6 +5,7 @@ const AuthContext = createContext(null);
 const STORAGE_KEY = 'hrms.session';
 const clearTokens = () => {
   localStorage.removeItem('hrms.access_token');
+  // Legacy key: refresh tokens now live only in an httpOnly cookie; clear old copies.
   localStorage.removeItem('hrms.refresh_token');
   localStorage.removeItem(STORAGE_KEY);
 };
@@ -14,11 +15,13 @@ function readSession() {
 }
 
 export function AuthProvider({ children }) {
+  // The cached user only avoids a blank screen on reload; /auth/me below confirms it.
   const [user, setUser] = useState(() => readSession()?.user ?? null);
   const [status, setStatus] = useState(() => localStorage.getItem('hrms.access_token') ? 'restoring' : 'idle');
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    // The HTTP client lives outside React, so it reports session changes as window events.
     const expired = () => { clearTokens(); setUser(null); setStatus('idle'); };
     const refreshed = (event) => { if (event.detail) setUser(event.detail); };
     window.addEventListener('hrms:session-expired', expired);
@@ -47,7 +50,7 @@ export function AuthProvider({ children }) {
     try {
       const result = await authService.login(credentials);
       localStorage.setItem('hrms.access_token', result.accessToken);
-      localStorage.setItem('hrms.refresh_token', result.refreshToken);
+      // Role and account flags always come from /auth/me, the server's current view.
       const account = await authService.me();
       setUser(account); setStatus('success'); return account;
     } catch (err) { setError(err.message || 'Unable to sign in.'); setStatus('error'); throw err; }
@@ -60,7 +63,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(async () => {
-    try { if (localStorage.getItem('hrms.access_token')) await authService.logout(); }
+    // Always call the API: it revokes the refresh cookie even if the access token expired.
+    try { await authService.logout(); }
     finally { clearTokens(); setUser(null); setStatus('idle'); }
   }, []);
 
