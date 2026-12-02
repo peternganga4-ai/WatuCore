@@ -11,7 +11,7 @@ export default function Footer({ variant = 'full' }) {
   if (variant === 'minimal') {
     return (
       <footer className="px-6 py-6 text-center text-[11.5px] text-ink-muted border-t border-[#ECE9F6] mt-auto">
-        © {new Date().getFullYear()} PeopleCore HRMS · Workspace module shells ready for Flask API integration
+        © {new Date().getFullYear()} Watucore
       </footer>
     );
   }
@@ -44,7 +44,7 @@ export default function Footer({ variant = 'full' }) {
       </div>
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-5 text-[11.5px] text-white/40 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} PeopleCore Technologies Ltd. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Watucore. All rights reserved.</p>
           <p className="flex flex-wrap gap-4">
             <span>Terms</span><span>Privacy</span><span>Data Processing Agreement</span>
           </p>
