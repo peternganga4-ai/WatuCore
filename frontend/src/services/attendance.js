@@ -1,6 +1,8 @@
 import http from './http';
 import { arrayResponse, objectResponse } from './arrayResponse';
 
+// Accepts the bare array or the { history } envelope; anything else is a contract
+// break, never silently treated as "no attendance".
 function historyRows(response) {
   if (Array.isArray(response)) return response;
   if (response && Array.isArray(response.history)) return response.history;
@@ -15,6 +17,7 @@ export const attendanceService = {
     }
     const { data: raw } = await http.get('/attendance/today');
     const data = objectResponse(raw, 'Today attendance');
+    // A missing field breaks the contract; `record: null` just means no clock-in yet today.
     if (!Object.prototype.hasOwnProperty.call(data, 'record')) {
       throw new TypeError('Today attendance response must include a record field.');
     }
@@ -26,6 +29,7 @@ export const attendanceService = {
   overview: async (params = {}) => {
     const data = objectResponse((await http.get('/attendance/overview', { params })).data, 'Attendance overview');
     const records = arrayResponse(data.records, 'Attendance records');
+    // Check-ins per hour for the arrivals chart, counted from the rows already returned.
     const buckets = {};
     records.forEach((record) => {
       if (record.checkIn) {
@@ -39,6 +43,7 @@ export const attendanceService = {
         ...department,
         name: department.label,
         total,
+        // Late arrivals count as attended, as on the server's dashboards.
         rate: total ? Math.round(((department.present + department.late) / total) * 100) : 0,
       };
     });
@@ -60,5 +65,6 @@ export const attendanceService = {
   },
   clockIn: async () => (await http.post('/attendance/clock-in', {})).data,
   clockOut: async () => (await http.post('/attendance/clock-out', {})).data,
+  // Sends the form's hour preview, which the API currently trusts (see manual_entry).
   recordManual: async (payload) => (await http.post('/attendance/manual', { employeeRef: Number(payload.employee), date: payload.date, checkIn: payload.checkIn, checkOut: payload.checkOut, hours: payload.hours, note: payload.note })).data,
 };
