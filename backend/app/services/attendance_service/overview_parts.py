@@ -2,11 +2,11 @@
 
 from datetime import timedelta
 
-from app.core.permissions import Permission
 from app.extensions import db
-from app.models import AttendanceRecord
+from app.models import AttendanceRecord, Employee
 from .schedules import WEEKDAY_LABELS, _is_working_day
 from .trends import trend
+from .visibility import employee_filter
 
 
 def _tally_records(employees, by_employee) -> tuple:
@@ -51,12 +51,10 @@ def _week_trend(principal, on_date) -> list:
     trend = []
     for offset in range(6, -1, -1):
         day = on_date - timedelta(days=offset)
-        day_rows = db.session.query(AttendanceRecord).filter(
+        day_rows = db.session.query(AttendanceRecord).join(
+            Employee, Employee.id == AttendanceRecord.employee_id).filter(
             AttendanceRecord.organisation_id == principal.organisation_id,
-            AttendanceRecord.work_date == day).all()
-        if not principal.has(Permission.ATTENDANCE_VIEW_ANY):
-            day_rows = [row for row in day_rows if row.employee and
-                        row.employee.department_id == principal.department_id]
+            AttendanceRecord.work_date == day, employee_filter(principal)).all()
         day_present = sum(1 for r in day_rows if r.status in ("Present", "Late", "Remote"))
         trend.append({"label": WEEKDAY_LABELS[day.weekday()], "date": day.isoformat(),
                       "present": day_present,

@@ -3,10 +3,10 @@
 from datetime import date, timedelta
 from sqlalchemy import func
 
-from app.core.permissions import Permission
 from app.extensions import db
 from app.models import AttendanceRecord, Employee
 from .schedules import WEEKDAY_LABELS, _date_range, _is_working_day
+from .visibility import employee_filter
 
 
 def trend(principal, days: int = 7, department_id=None) -> list[dict]:
@@ -14,11 +14,8 @@ def trend(principal, days: int = 7, department_id=None) -> list[dict]:
     employees = db.session.query(Employee.id).filter(
         Employee.organisation_id == principal.organisation_id,
         Employee.is_active.is_(True), Employee.deleted_at.is_(None))
-    if not principal.has(Permission.ATTENDANCE_VIEW_ANY):
-        department_id = principal.department_id
-    if department_id:
-        employees = employees.filter(Employee.department_id == int(department_id))
-    headcount = employees.count()
+    visible = employee_filter(principal, department_id)
+    headcount = employees.filter(visible).count()
 
     result = []
     for offset in range(days - 1, -1, -1):
@@ -26,9 +23,7 @@ def trend(principal, days: int = 7, department_id=None) -> list[dict]:
         query = db.session.query(AttendanceRecord.status, func.count(AttendanceRecord.id)).join(\
             Employee, Employee.id == AttendanceRecord.employee_id)\
             .filter(AttendanceRecord.organisation_id == principal.organisation_id,
-                    AttendanceRecord.work_date == day)
-        if department_id:
-            query = query.filter(Employee.department_id == int(department_id))
+                    AttendanceRecord.work_date == day, visible)
         rows = query.group_by(AttendanceRecord.status).all()
         counts = {status: total for status, total in rows}
         present = counts.get("Present", 0) + counts.get("Remote", 0)
@@ -48,9 +43,8 @@ def rate_trend(principal, months: int = 6) -> list[dict]:
     headcount_query = db.session.query(func.count(Employee.id)).filter(
         Employee.organisation_id == principal.organisation_id,
         Employee.is_active.is_(True), Employee.deleted_at.is_(None))
-    scoped_department = None if principal.has(Permission.ATTENDANCE_VIEW_ANY) else principal.department_id
-    if scoped_department:
-        headcount_query = headcount_query.filter(Employee.department_id == scoped_department)
+    visible = employee_filter(principal)
+    headcount_query = headcount_query.filter(visible)
     headcount = headcount_query.scalar() or 0
     out = []
     for back in range(months - 1, -1, -1):
@@ -66,9 +60,7 @@ def rate_trend(principal, months: int = 6) -> list[dict]:
             Employee, Employee.id == AttendanceRecord.employee_id).filter(
             AttendanceRecord.organisation_id == principal.organisation_id,
             AttendanceRecord.work_date >= start, AttendanceRecord.work_date <= end,
-            AttendanceRecord.status.in_(("Present", "Late", "Remote")))
-        if scoped_department:
-            present_query = present_query.filter(Employee.department_id == scoped_department)
+            AttendanceRecord.status.in_(("Present", "Late", "Remote")), visible)
         present = present_query.scalar() or 0
         expected = max(1, len(working) * max(1, headcount))
         out.append({"label": start.strftime("%b"), "period": start.isoformat()[:7],
