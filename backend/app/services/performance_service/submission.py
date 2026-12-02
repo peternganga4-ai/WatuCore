@@ -8,6 +8,7 @@ from app.extensions import db
 from app.models import Goal, PerformanceReview
 from app.services.audit_service import audit
 from .reviews import get_review
+from .scope import is_person
 
 
 def _sync_goal_counts(review: PerformanceReview) -> None:
@@ -25,9 +26,9 @@ def _sync_goal_counts(review: PerformanceReview) -> None:
 def submit_review(principal, review_id: int, payload: dict) -> dict:
     review = get_review(principal, review_id)
     # HR (PERFORMANCE_MANAGE) counts as a reviewer on any review it can reach.
-    is_reviewer = (review.reviewer_id == principal.employee_id
+    is_reviewer = (is_person(principal, review.reviewer_id)
                    or principal.has(Permission.PERFORMANCE_MANAGE))
-    is_subject = review.employee_id == principal.employee_id
+    is_subject = is_person(principal, review.employee_id)
 
     # The employee's comment is theirs alone; reviewers cannot write it for them.
     if payload.get("employeeComment") is not None:

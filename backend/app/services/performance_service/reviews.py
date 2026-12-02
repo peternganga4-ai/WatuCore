@@ -3,11 +3,11 @@
 from sqlalchemy import func
 
 from app.core.errors import ConflictError, NotFoundError, PermissionError_, ValidationError
-from app.core.permissions import Permission
 from app.extensions import db
 from app.models import Employee, Goal, PerformanceReview, ReviewCycle
 from app.services.audit_service import audit
 from .cycles import active_cycle
+from .scope import can_view, linked_match, scope_reviews
 
 
 def create_review(principal, employee: Employee, payload: dict) -> dict:
@@ -64,15 +64,11 @@ def list_reviews(principal, *, cycle_id=None, status=None, employee_ref=None, sc
     query = query.filter(PerformanceReview.organisation_id == principal.organisation_id,
                          Employee.deleted_at.is_(None))
     if scope == "mine":
-        query = query.filter(PerformanceReview.employee_id == principal.employee_id)
+        query = query.filter(linked_match(principal, PerformanceReview.employee_id))
     elif scope == "to-review":
-        query = query.filter(PerformanceReview.reviewer_id == principal.employee_id)
-    elif principal.has(Permission.PERFORMANCE_VIEW_DEPARTMENT):
-        query = query.filter(Employee.department_id == principal.department_id)
-    elif not principal.has(Permission.PERFORMANCE_VIEW_ANY):
-        # Managers see their own reviews and the people who report to them.
-        query = query.filter(db.or_(PerformanceReview.employee_id == principal.employee_id,
-                                    PerformanceReview.reviewer_id == principal.employee_id))
+        query = query.filter(linked_match(principal, PerformanceReview.reviewer_id))
+    else:
+        query = scope_reviews(principal, query)
     if cycle_id:
         query = query.filter(PerformanceReview.cycle_id == int(cycle_id))
     if status:
@@ -89,11 +85,6 @@ def get_review(principal, review_id: int) -> PerformanceReview:
         id=review_id, organisation_id=principal.organisation_id).one_or_none()
     if not review:
         raise NotFoundError("That review could not be found.")
-    allowed = (principal.has(Permission.PERFORMANCE_VIEW_ANY)
-               or (principal.has(Permission.PERFORMANCE_VIEW_DEPARTMENT)
-                   and review.employee and review.employee.department_id == principal.department_id)
-               or review.employee_id == principal.employee_id
-               or review.reviewer_id == principal.employee_id)
-    if not allowed:
+    if not can_view(principal, review):
         raise PermissionError_("You cannot view this review.")
     return review

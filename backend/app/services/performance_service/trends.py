@@ -1,8 +1,8 @@
 """Performance trend and competency summaries."""
 
-from app.core.permissions import Permission
 from app.extensions import db
 from app.models import Employee, PerformanceReview, ReviewCycle
+from .scope import scope_reviews
 
 
 def trend(principal) -> list[dict]:
@@ -10,11 +10,7 @@ def trend(principal) -> list[dict]:
         Employee, Employee.id == PerformanceReview.employee_id).filter(
         PerformanceReview.organisation_id == principal.organisation_id,
         PerformanceReview.score.isnot(None))
-    if principal.has(Permission.PERFORMANCE_VIEW_DEPARTMENT):
-        query = query.filter(Employee.department_id == principal.department_id)
-    elif not principal.has(Permission.PERFORMANCE_VIEW_ANY):
-        query = query.filter(db.or_(PerformanceReview.employee_id == principal.employee_id,
-                                    PerformanceReview.reviewer_id == principal.employee_id))
+    query = scope_reviews(principal, query)
     reviews = query.all()
     grouped: dict[int, list[float]] = {}
     cycles: dict[int, ReviewCycle] = {}
@@ -34,11 +30,7 @@ def competencies(principal, cycle_id=None) -> list[dict]:
         PerformanceReview.organisation_id == principal.organisation_id)
     if cycle_id:
         query = query.filter(PerformanceReview.cycle_id == cycle_id)
-    if principal.has(Permission.PERFORMANCE_VIEW_DEPARTMENT):
-        query = query.filter(Employee.department_id == principal.department_id)
-    elif not principal.has(Permission.PERFORMANCE_VIEW_ANY):
-        query = query.filter(db.or_(PerformanceReview.employee_id == principal.employee_id,
-                                    PerformanceReview.reviewer_id == principal.employee_id))
+    query = scope_reviews(principal, query)
     averages: dict[str, list[float]] = {}
     for review in query.all():
         for name, value in (review.competencies or {}).items():

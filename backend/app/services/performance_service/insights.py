@@ -1,12 +1,12 @@
 """Personal and organisation performance analytics."""
 
 from app.core.errors import ValidationError
-from app.core.permissions import Permission
 from app.extensions import db
 from app.models import Employee, PerformanceReview, ReviewCycle
 from .cycles import active_cycle
 from .goals import list_goals
 from .reviews import list_reviews
+from .scope import scope_reviews
 
 
 def my_performance(principal) -> dict:
@@ -34,8 +34,7 @@ def analytics(principal, cycle_id=None) -> dict:
     query = db.session.query(PerformanceReview).join(
         Employee, Employee.id == PerformanceReview.employee_id).filter(
         PerformanceReview.organisation_id == principal.organisation_id)
-    if principal.has(Permission.PERFORMANCE_VIEW_DEPARTMENT):
-        query = query.filter(Employee.department_id == principal.department_id)
+    query = scope_reviews(principal, query)
     if cycle:
         query = query.filter(PerformanceReview.cycle_id == cycle.id)
     reviews = query.all()
