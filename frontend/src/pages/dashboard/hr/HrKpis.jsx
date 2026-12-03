@@ -14,9 +14,10 @@ export default function HrKpis({ stats, canViewAttendance }) {
       )}
       <StatCard label="Pending leave requests" value={stats.pendingLeave} delta={stats.pendingLeaveChange}
         invertDelta icon={CalendarOff} tone="warning" />
-      <StatCard label="Monthly payroll" value={currency(stats.monthlyPayroll)}
-        delta={stats.monthlyPayrollChange}
-        icon={Wallet} tone="dark" />
+      {stats.monthlyPayroll != null && (
+        <StatCard label="Monthly payroll" value={currency(stats.monthlyPayroll)}
+          delta={stats.monthlyPayrollChange} icon={Wallet} tone="dark" />
+      )}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { Loader } from '../../components/common/Spinner';
 import ErrorState from '../../components/common/ErrorState';
 import { dateShort } from '../../utils/format';
 import { useAuth } from '../../context/AuthContext';
+import { canAccess } from '../../utils/permissions';
 import { useTenant } from '../../context/TenantContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { useHrDashboard } from './hr/useHrDashboard';
@@ -48,7 +49,8 @@ export default function HRDashboard() {
         }
       />
 
-      <WelcomeStrip pendingLeave={stats.pendingLeave} unreadCount={unreadCount} pending={pending} />
+      <WelcomeStrip pendingLeave={stats.pendingLeave} unreadCount={unreadCount} pending={pending}
+        canReviewLeave={canAccess(role, '/app/leave')} />
       <HrKpis stats={stats} canViewAttendance={canViewAttendance} />
       {canViewAttendance && (
         <AttendanceCharts trend={trend} headcount={headcount} totalEmployees={stats.totalEmployees}

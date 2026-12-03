@@ -7,7 +7,8 @@ export const dashboardService = {
     return { totalEmployees: data.headcount?.total || 0, totalEmployeesChange: data.headcount?.change,
       attendanceRate: data.attendance?.rate || 0, attendanceRateChange: null,
       pendingLeave: data.leave?.pending || 0, pendingLeaveChange: null,
-      monthlyPayroll: data.payroll?.gross || 0, monthlyPayrollChange: null };
+      // null when the API withholds payroll figures from this role (never shown as Ksh 0).
+      monthlyPayroll: data.payroll?.gross ?? null, monthlyPayrollChange: null };
   },
   headcount: async () => arrayResponse((await http.get('/dashboard/headcount')).data, 'Dashboard headcount').map((row, index) => ({ ...row, color: palette[index % palette.length] })),
   employmentMix: async () => arrayResponse((await http.get('/dashboard/employment-mix')).data, 'Dashboard employment mix').map((row, index) => ({ ...row, color: palette[index % palette.length] })),

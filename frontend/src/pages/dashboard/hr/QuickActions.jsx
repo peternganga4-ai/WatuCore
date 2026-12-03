@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { UserPlus, CalendarCheck, CalendarOff, Wallet, ChevronRight } from 'lucide-react';
+import { canAccess } from '../../../utils/permissions';
 
 const ACTIONS = [
   { label: 'Add employee', description: 'Onboard a new hire', icon: UserPlus, to: '/app/employees/new',
@@ -12,15 +13,13 @@ const ACTIONS = [
     tone: 'bg-success/10 text-success' },
 ];
 
-// Shortcut visibility per role (usability only: each target page and API checks again).
-const visibleFor = (role) => (a) => {
-  if (a.label === 'Add employee') return ['company_admin', 'hr_manager'].includes(role);
-  if (a.label === 'Record attendance') return ['company_admin', 'hr_manager', 'dept_manager'].includes(role);
-  if (a.label === 'Process payroll') {
-    return ['company_admin', 'hr_manager', 'payroll_officer'].includes(role);
-  }
-  return true;
-};
+// A shortcut shows only when the role may open its page, using the same rule as the
+// route guard (usability only: each target page and API checks again).
+const ONLY = { 'Add employee': ['company_admin', 'hr_manager'],
+  'Record attendance': ['company_admin', 'hr_manager', 'dept_manager'],
+  'Process payroll': ['company_admin', 'hr_manager', 'payroll_officer'] };
+const visibleFor = (role) => (a) => canAccess(role, a.to.split('?')[0])
+  && (!ONLY[a.label] || ONLY[a.label].includes(role));
 
 const ROW = 'group flex items-center gap-3 rounded-xl border border-[#ECE9F6] px-3 py-2.5 text-left '
   + 'transition hover:border-brand/40 hover:bg-[#FBFAFE]';
