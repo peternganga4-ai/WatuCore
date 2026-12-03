@@ -38,6 +38,6 @@ class GoalSchema(ApiSchema):
     description = fields.String(load_default=None, allow_none=True)
     progress = fields.Integer(load_default=0, validate=validate.Range(min=0, max=100))
     weight = fields.Integer(load_default=10, validate=validate.Range(min=1, max=100))
-    due = fields.Date(load_default=None, allow_none=True)
+    due_on = fields.Date(load_default=None, allow_none=True, data_key="due")
     status = fields.String(load_default="Not Started")
     employee_ref = fields.Integer(load_default=None, allow_none=True, data_key="employeeRef")

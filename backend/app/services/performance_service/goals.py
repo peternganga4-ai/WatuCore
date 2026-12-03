@@ -23,8 +23,18 @@ def list_goals(principal, employee_ref=None, status=None) -> list[dict]:
     return [g.to_dict() for g in query.order_by(Goal.due_on).all()]
 
 
+def _status(progress: int, status: str) -> str:
+    """Progress decides the status: complete at 100%, on track once work has started."""
+    if progress >= 100:
+        return "Completed"
+    if progress > 0 and status in ("Not Started", "Completed"):
+        return "On Track"
+    return status
+
+
 def create_goal(principal, payload: dict) -> dict:
-    employee_ref = payload.get("employee_id") or principal.employee_id
+    # The employee route sets employee_id; the generic endpoint sends employeeRef.
+    employee_ref = payload.get("employee_id") or payload.get("employee_ref") or principal.employee_id
     if not employee_ref:
         raise ValidationError(message="Choose an employee for this goal.")
     from app.services.employee_service import resolve_employee
@@ -42,7 +52,7 @@ def create_goal(principal, payload: dict) -> dict:
         progress=int(payload.get("progress") or 0),
         weight=int(payload.get("weight") or 10),
         due_on=payload.get("due_on"),
-        status=payload.get("status", "Not Started"),
+        status=_status(int(payload.get("progress") or 0), payload.get("status") or "Not Started"),
         created_by_id=principal.id,
     )
     db.session.add(goal)
