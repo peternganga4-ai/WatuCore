@@ -6,6 +6,9 @@ review each item against your hosting, then tick it off. Files in this folder:
 - `nginx.conf.example`: HTTPS, HSTS, security headers, CSP (Report-Only), per-IP rate
   limits, same-origin routing for the frontend and `/api`.
 - `gunicorn.conf.py`: the API server, bound to localhost, logs to stdout/stderr.
+- [`docs/portfolio-hosting.md`](docs/portfolio-hosting.md): the hosted portfolio demo
+  (Vercel + Render + Neon) using `frontend/vercel.json` and `render.yaml`, every environment
+  variable, and the manual migration procedure.
 
 ## Launch blockers (must be done before real customers)
 
