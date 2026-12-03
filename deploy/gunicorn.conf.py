@@ -3,12 +3,15 @@
 Run from backend/:  gunicorn -c ../deploy/gunicorn.conf.py wsgi:app
 wsgi.py always loads the production configuration, which refuses to start
 with unsafe settings (see app/core/production_checks.py).
+Hosted platforms (render.yaml) set GUNICORN_BIND=0.0.0.0:$PORT and a fixed
+GUNICORN_WORKERS: the CPU-based default can exceed a small instance's memory.
 """
 
 import multiprocessing
 import os
 
-# Localhost only: nginx (deploy/nginx.conf.example) is the single public entry point.
+# Localhost by default: nginx (deploy/nginx.conf.example) is the single public entry
+# point. On a platform whose own proxy is the entry point, bind to its $PORT instead.
 bind = os.getenv("GUNICORN_BIND", "127.0.0.1:8000")
 
 # Sync workers suit this request/response API; 2 x CPU + 1 is Gunicorn's starting
