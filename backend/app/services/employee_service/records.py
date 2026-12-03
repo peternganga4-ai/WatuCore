@@ -53,8 +53,10 @@ def _new_employee_record(org_id, number, email, payload, dept, position, manager
 
 def _seed_leave_balances(org_id: int, emp: Employee) -> None:
     # Give the new hire their entitlements for the current leave year so the
-    # employee profile shows a balance immediately.
-    year = (emp.joining_date or date.today()).year
+    # employee profile shows a balance immediately. Not the joining year: a backdated
+    # hire would otherwise get rows for a past year and none for the current one.
+    from app.services.leave_service.types import current_leave_year
+    year = current_leave_year()
     for lt in db.session.query(LeaveType).filter_by(
             organisation_id=org_id, is_active=True).all():
         db.session.add(LeaveBalance(

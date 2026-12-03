@@ -3,6 +3,7 @@
 from datetime import date, timedelta
 from sqlalchemy import func
 
+from app.core.errors import ValidationError
 from app.extensions import db
 from app.models import AttendanceRecord, Employee
 from .schedules import WEEKDAY_LABELS, _date_range, _is_working_day
@@ -39,6 +40,8 @@ def trend(principal, days: int = 7, department_id=None) -> list[dict]:
 
 
 def rate_trend(principal, months: int = 6) -> list[dict]:
+    if not principal.organisation_id:  # the platform account has no working calendar
+        raise ValidationError(message="Attendance data belongs to an organisation workspace.")
     today = date.today()
     headcount_query = db.session.query(func.count(Employee.id)).filter(
         Employee.organisation_id == principal.organisation_id,

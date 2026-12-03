@@ -9,6 +9,7 @@ import pytest
 
 from app.extensions import db
 from app.models import Department, Notification
+from app.services.document_service.categories import seed_default_categories
 from tests.helpers import add_employee, add_user, bearer, tenant, token_for
 
 PDF = b"%PDF-1.4 test document\n"
@@ -24,7 +25,9 @@ def people(app, client, tmp_path):
         ops, sales = Department(organisation_id=org.id, name="Ops"), \
             Department(organisation_id=org.id, name="Sales")
         db.session.add_all([ops, sales])
-        db.session.flush()
+        # Real organisations get their categories when created (seed_org_defaults).
+        seed_default_categories(org.id)
+        seed_default_categories(other.id)
         cast = {"hr": ("hr_manager", org, ops), "staff": ("employee", org, ops),
                 "colleague": ("employee", org, sales), "ops_manager": ("dept_manager", org, ops),
                 "sales_manager": ("dept_manager", org, sales),

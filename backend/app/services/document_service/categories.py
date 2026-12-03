@@ -7,7 +7,7 @@ from app.extensions import db
 from app.models import DocumentCategory
 from app.services.audit_service import audit
 
-# Created the first time an organisation lists its categories. Only "Certificate"
+# Created with the organisation (seed_default_categories). Only "Certificate"
 # and "Other" accept employee uploads without an HR request.
 DEFAULT_CATEGORIES = (
     ("Contract", False), ("Identity", False), ("Certificate", True),
@@ -15,18 +15,23 @@ DEFAULT_CATEGORIES = (
 )
 
 
-def _ensure_defaults(organisation_id: int) -> None:
+def seed_default_categories(organisation_id: int) -> int:
+    """Called when an organisation is created (seed_org_defaults); flushes, never commits."""
     exists = db.session.query(DocumentCategory.id).filter_by(
         organisation_id=organisation_id).first()
-    if exists is None:
-        db.session.add_all(DocumentCategory(organisation_id=organisation_id, name=name,
-                                            employee_uploadable=uploadable)
-                           for name, uploadable in DEFAULT_CATEGORIES)
-        db.session.commit()
+    if exists is not None:
+        return 0
+    db.session.add_all(DocumentCategory(organisation_id=organisation_id, name=name,
+                                        employee_uploadable=uploadable)
+                       for name, uploadable in DEFAULT_CATEGORIES)
+    db.session.flush()
+    return len(DEFAULT_CATEGORIES)
 
 
 def list_categories(principal) -> list[dict]:
-    _ensure_defaults(principal.organisation_id)
+    # A read never writes; the platform account has no organisation and sees none.
+    if not principal.organisation_id:
+        return []
     rows = db.session.query(DocumentCategory).filter_by(
         organisation_id=principal.organisation_id).order_by(DocumentCategory.name)
     return [row.to_dict() for row in rows]

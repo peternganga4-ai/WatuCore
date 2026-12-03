@@ -59,13 +59,14 @@ def employee_balances(principal, employee_ref=None, year: int | None = None) -> 
             Permission.LEAVE_VIEW_ANY, Permission.LEAVE_APPROVE):
         raise PermissionError_("You can only view your own leave balances.")
     year = year or current_leave_year()
-    balances = ensure_balances(emp.organisation_id, emp.id, year)
-    # Commit even on a read: missing balance rows may have just been created.
-    db.session.commit()
-    rows = []
-    for balance in balances:
-        data = balance.to_dict()
-        data["type"] = balance.leave_type.name if balance.leave_type else ""
-        data["color"] = balance.leave_type.color if balance.leave_type else "#5B2BEF"
-        rows.append(data)
-    return sorted(rows, key=lambda b: b["type"])
+    # A read never writes: a missing row is shown at the type's full entitlement and is
+    # created only when leave is applied for, approved or cancelled (_balance_line).
+    rows = {b.leave_type_id: b.to_dict() for b in db.session.query(LeaveBalance).filter_by(
+        organisation_id=emp.organisation_id, employee_id=emp.id, leave_year=year)}
+    for lt in db.session.query(LeaveType).filter_by(
+            organisation_id=emp.organisation_id, is_active=True):
+        entitled = float(lt.entitlement_days or 0)
+        rows.setdefault(lt.id, {"type": lt.name, "typeId": lt.id, "taken": 0.0,
+                                "entitled": entitled, "pending": 0.0, "remaining": entitled,
+                                "year": year, "color": lt.color or "#5B2BEF"})
+    return sorted(rows.values(), key=lambda b: b["type"])

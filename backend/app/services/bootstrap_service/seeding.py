@@ -51,6 +51,8 @@ def seed_org_defaults(organisation) -> dict:
         db.session.add(PayrollComponent(organisation_id=organisation.id, enabled=True, **comp))
         created["components"] += 1
 
+    from app.services.document_service.categories import seed_default_categories
+    created["documentCategories"] = seed_default_categories(organisation.id)
     db.session.flush()
     return created
 
