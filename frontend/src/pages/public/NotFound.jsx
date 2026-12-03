@@ -2,8 +2,11 @@ import { Link } from 'react-router-dom';
 import { Compass, ArrowLeft, LifeBuoy } from 'lucide-react';
 import Button from '../../components/common/Button';
 import Logo from '../../components/common/Logo';
+import { useAuth } from '../../context/AuthContext';
+import { homePath } from '../../utils/permissions';
 
 export default function NotFound() {
+  const { role } = useAuth();
   return (
     <div className="grid min-h-screen place-items-center bg-surface px-6">
       <div className="w-full max-w-md text-center">
@@ -18,7 +21,7 @@ export default function NotFound() {
           your dashboard.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <Button as={Link} to="/app/dashboard" icon={ArrowLeft}>Back to dashboard</Button>
+          <Button as={Link} to={homePath(role)} icon={ArrowLeft}>Back to dashboard</Button>
           <Button as={Link} to="/" variant="outline" icon={LifeBuoy}>Go to homepage</Button>
         </div>
       </div>

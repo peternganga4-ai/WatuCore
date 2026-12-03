@@ -1,7 +1,7 @@
 import { Navigate, Outlet, useLocation, Link } from 'react-router-dom';
 import { ShieldAlert, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { canAccess, ROLE_LABELS } from '../utils/permissions';
+import { canAccess, homePath, ROLE_LABELS } from '../utils/permissions';
 import Button from '../components/common/Button';
 import { Loader } from '../components/common/Spinner';
 export const CHANGE_PASSWORD_PATH = '/app/change-password';
@@ -33,7 +33,7 @@ export function RequireRole() {
           your permissions.
         </p>
         <div className="mt-6 flex justify-center gap-2">
-          <Button variant="outline" as={Link} to="/app/dashboard" icon={ArrowLeft}>Back to dashboard</Button>
+          <Button variant="outline" as={Link} to={homePath(role)} icon={ArrowLeft}>Back to dashboard</Button>
           <Button as={Link} to="/app/help">Request access</Button>
         </div>
       </div>
@@ -42,7 +42,11 @@ export function RequireRole() {
   return <Outlet />;
 }
 export function RedirectIfAuthed({ children }) {
-  const { isAuthenticated, isRestoring } = useAuth();
+  const { isAuthenticated, isRestoring, role } = useAuth();
   if (isRestoring) return <Loader label="Restoring your session…" />;
-  return isAuthenticated ? <Navigate to="/app/dashboard" replace /> : children;
+  return isAuthenticated ? <Navigate to={homePath(role)} replace /> : children;
+}
+export function HomeRedirect() {
+  const { role } = useAuth();
+  return <Navigate to={homePath(role)} replace />;
 }

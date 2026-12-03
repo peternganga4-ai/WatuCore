@@ -1,6 +1,8 @@
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronRight, Home } from 'lucide-react';
 import cn from '../../utils/cn';
+import { useAuth } from '../../context/AuthContext';
+import { homePath } from '../../utils/permissions';
 
 const LABELS = {
   app: 'Workspace', dashboard: 'Dashboard', employees: 'Employees', new: 'Add Employee',
@@ -12,10 +14,11 @@ const LABELS = {
 
 export function Breadcrumbs({ className }) {
   const { pathname } = useLocation();
+  const { role } = useAuth();
   const parts = pathname.split('/').filter(Boolean);
   return (
     <nav aria-label="Breadcrumb" className={cn('flex items-center gap-1.5 text-[12px] text-ink-muted', className)}>
-      <Link to="/app/dashboard" className="inline-flex items-center gap-1 hover:text-brand transition">
+      <Link to={homePath(role)} className="inline-flex items-center gap-1 hover:text-brand transition">
         <Home size={13} /> Home
       </Link>
       {parts.slice(1).map((part, i, arr) => {

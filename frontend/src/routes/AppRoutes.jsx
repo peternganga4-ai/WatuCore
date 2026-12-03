@@ -1,9 +1,9 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 
 import PublicLayout from '../layouts/PublicLayout';
 import AuthLayout from '../layouts/AuthLayout';
 import AppLayout from '../layouts/AppLayout';
-import { RequireAuth, RequireRole } from './guards';
+import { HomeRedirect, RequireAuth, RequireRole } from './guards';
 
 import Landing from '../pages/public/Landing';
 import Login from '../pages/public/Login';
@@ -66,7 +66,7 @@ export default function AppRoutes() {
         <Route path="/app/change-password" element={<ChangePasswordPage />} />
         <Route path="/app" element={<AppLayout />}>
           <Route element={<RequireRole />}>
-            <Route index element={<Navigate to="/app/dashboard" replace />} />
+            <Route index element={<HomeRedirect />} />
             <Route path="dashboard" element={<DashboardRoute />} />
 
             <Route path="employees" element={<EmployeeList />} />

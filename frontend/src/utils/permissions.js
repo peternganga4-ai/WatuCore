@@ -44,3 +44,14 @@ export function canAccess(role, pathname) {
   if (!match) return true;
   return ROUTE_ACCESS[match].includes(role);
 }
+
+/** Where a role lands after signing in or when a page sends it "home". */
+export function homePath(role) {
+  return role === 'super_admin' ? '/app/platform' : '/app/dashboard';
+}
+
+/** A remembered in-app page is reused only when this role may open it. */
+export function landingPath(role, from) {
+  const usable = typeof from === 'string' && from.startsWith('/app/') && canAccess(role, from);
+  return usable ? from : homePath(role);
+}

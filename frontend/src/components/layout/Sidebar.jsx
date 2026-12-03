@@ -1,6 +1,6 @@
 import { X, Building2 } from 'lucide-react';
 import Logo from '../common/Logo';
-import { NAV_BY_ROLE } from '../../utils/permissions';
+import { homePath, NAV_BY_ROLE } from '../../utils/permissions';
 import { useAuth } from '../../context/AuthContext';
 import { useTenant } from '../../context/TenantContext';
 import { useUI } from '../../context/UIContext';
@@ -28,7 +28,7 @@ export default function Sidebar({ mobile = false, onNavigate, pendingLeave = 0 }
   const content = (
     <div className="flex h-full flex-col bg-brand-deep text-white/90">
       <div className="flex items-center justify-between px-5 h-16 shrink-0 border-b border-white/10">
-        <Logo to="/app/dashboard" inverted orgName={org.shortName || org.name.split(' ')[0]} />
+        <Logo to={homePath(role)} inverted orgName={org.shortName || org.name.split(' ')[0]} />
         {mobile && (
           <button onClick={close} className={CLOSE} aria-label="Close menu">
             <X size={18} />

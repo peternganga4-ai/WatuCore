@@ -2,7 +2,7 @@
 // Route guards are UX only; these tests pin which roles reach which screen.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canAccess, NAV_BY_ROLE } from './permissions.js';
+import { canAccess, homePath, landingPath, NAV_BY_ROLE } from './permissions.js';
 
 const TENANT_ROLES = ['hr_manager', 'company_admin', 'dept_manager', 'payroll_officer', 'employee'];
 const navLinks = (role) => NAV_BY_ROLE[role].flatMap((group) => group.items.map((item) => item.to));
@@ -64,4 +64,19 @@ test('every tenant role can reach announcements from the sidebar', () => {
     assert.equal(canAccess(role, '/app/announcements'), true, role);
     assert.ok(navLinks(role).includes('/app/announcements'), role);
   }
+});
+
+test('each role lands on a home page it may open', () => {
+  assert.equal(homePath('super_admin'), '/app/platform');
+  for (const role of [...TENANT_ROLES, 'super_admin']) {
+    assert.equal(canAccess(role, homePath(role)), true, role);
+  }
+});
+
+test('a remembered page is reused only when the new role may open it', () => {
+  assert.equal(landingPath('company_admin', '/app/platform'), '/app/dashboard');
+  assert.equal(landingPath('employee', '/app/payroll/runs'), '/app/payroll/runs');
+  assert.equal(landingPath('employee', '/app/users'), '/app/dashboard');
+  assert.equal(landingPath('super_admin', undefined), '/app/platform');
+  assert.equal(landingPath('hr_manager', 'https://evil.example/app'), '/app/dashboard');
 });
