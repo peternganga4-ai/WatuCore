@@ -13,6 +13,7 @@ import { performanceService } from '../../services/performance';
 import { useAuth } from '../../context/AuthContext';
 import { exportToCsv } from '../../utils/export';
 import { dateShort } from '../../utils/format';
+import { averageScore, scoreLabel } from './reviewScores';
 
 export default function PerformancePage() {
   const { role } = useAuth();
@@ -27,8 +28,7 @@ export default function PerformancePage() {
   if (error) return <ErrorState description={error} onRetry={reload} />;
   if (isEmployee) {
     const { reviews, goals, history, feedback } = data;
-    const scored = reviews.filter((review) => typeof review.score === 'number');
-    const average = scored.length ? (scored.reduce((sum, review) => sum + review.score, 0) / scored.length).toFixed(1) : '—';
+    const average = averageScore(reviews);
     return (
       <div>
         <PageHeader title="My performance" description="Your reviews, goals and feedback." />
@@ -60,7 +60,7 @@ export default function PerformancePage() {
   }
   const departments = ['All', ...new Set(data.reviews.map((review) => review.department))];
   const reviews = department === 'All' ? data.reviews : data.reviews.filter((review) => review.department === department);
-  const average = reviews.length ? (reviews.reduce((sum, review) => sum + review.score, 0) / reviews.length).toFixed(1) : '—';
+  const average = averageScore(reviews);
   const exportReviews = () => exportToCsv('performance-reviews', reviews, [['Employee', 'name'], ['Department', 'department'], ['Review cycle', 'cycle'], ['Score', 'score'], ['Status', 'status'], ['Due', 'due']]);
   return (
     <div>
@@ -70,7 +70,7 @@ export default function PerformancePage() {
         <ChartCard title="Performance trend" subtitle="Average rating by review cycle"><TrendArea data={data.trend} height={250} formatter={(value) => `${value}/5`} /></ChartCard>
         <ChartCard title="Department ratings" subtitle="Average score by team"><Bars data={data.departments.filter((item) => department === 'All' || item.label === department)} height={250} color="#5B2BEF" formatter={(value) => `${value}/5`} /></ChartCard>
       </div>
-      <section className="card mt-5 p-5"><h2 className="mb-4 text-[15px] font-semibold text-ink">Employee reviews</h2><div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-[12.5px]"><thead><tr className="border-b border-[#ECE9F6] text-[11px] uppercase tracking-wide text-ink-muted"><th className="pb-3 pr-4">Employee</th><th className="pb-3 pr-4">Cycle</th><th className="pb-3 pr-4">Rating</th><th className="pb-3 pr-4">Goals</th><th className="pb-3 pr-4">Reviewer</th><th className="pb-3">Due</th></tr></thead><tbody>{reviews.map((review) => <tr key={review.id} className="border-b border-[#F0EDF8] last:border-0"><td className="py-3 pr-4"><p className="font-semibold text-ink">{review.name}</p><p className="text-[11px] text-ink-muted">{review.position}</p></td><td className="py-3 pr-4 text-ink-muted">{review.cycle}</td><td className="py-3 pr-4 font-semibold text-ink">{review.score}/5</td><td className="py-3 pr-4 text-ink-muted">{review.goalsMet}/{review.goalsTotal}</td><td className="py-3 pr-4 text-ink-muted">{review.reviewer}</td><td className="py-3 text-ink-muted">{dateShort(review.due)}</td></tr>)}</tbody></table></div></section>
+      <section className="card mt-5 p-5"><h2 className="mb-4 text-[15px] font-semibold text-ink">Employee reviews</h2><div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-[12.5px]"><thead><tr className="border-b border-[#ECE9F6] text-[11px] uppercase tracking-wide text-ink-muted"><th className="pb-3 pr-4">Employee</th><th className="pb-3 pr-4">Cycle</th><th className="pb-3 pr-4">Rating</th><th className="pb-3 pr-4">Goals</th><th className="pb-3 pr-4">Reviewer</th><th className="pb-3">Due</th></tr></thead><tbody>{reviews.map((review) => <tr key={review.id} className="border-b border-[#F0EDF8] last:border-0"><td className="py-3 pr-4"><p className="font-semibold text-ink">{review.name}</p><p className="text-[11px] text-ink-muted">{review.position}</p></td><td className="py-3 pr-4 text-ink-muted">{review.cycle}</td><td className="py-3 pr-4 font-semibold text-ink">{scoreLabel(review.score)}</td><td className="py-3 pr-4 text-ink-muted">{review.goalsMet}/{review.goalsTotal}</td><td className="py-3 pr-4 text-ink-muted">{review.reviewer}</td><td className="py-3 text-ink-muted">{dateShort(review.due)}</td></tr>)}</tbody></table></div></section>
     </div>
   );
 }
