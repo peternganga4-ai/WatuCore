@@ -34,3 +34,29 @@ test('the nginx reference config carries exactly this policy', async () => {
   assert.ok(header, 'CSP header present in nginx example');
   assert.equal(header[1], buildCsp({ upgradeInsecureRequests: true }));
 });
+
+const readVercel = async () => {
+  const { readFile } = await import('node:fs/promises');
+  return JSON.parse(await readFile(new URL('../../vercel.json', import.meta.url), 'utf8'));
+};
+
+test('the Vercel config carries exactly this policy and the baseline headers', async () => {
+  const all = (await readVercel()).headers.find((h) => h.source === '/(.*)').headers;
+  const value = (key) => all.find((h) => h.key === key)?.value;
+  const csp = value('Content-Security-Policy') ?? value('Content-Security-Policy-Report-Only');
+  assert.equal(csp, buildCsp({ upgradeInsecureRequests: true }));
+  assert.equal(value('X-Content-Type-Options'), 'nosniff');
+  assert.equal(value('X-Frame-Options'), 'DENY');
+  assert.equal(value('Referrer-Policy'), 'no-referrer');
+});
+
+test('Vercel proxies /api to the HTTPS API first, then falls back to the SPA', async () => {
+  const [api, spa, ...rest] = (await readVercel()).rewrites;
+  assert.equal(rest.length, 0);
+  assert.equal(api.source, '/api/:path*');
+  assert.match(api.destination, /^https:\/\/[^/]+\/api\/:path\*$/);
+  assert.equal(spa.destination, '/index.html');
+  const fallback = new RegExp(`^${spa.source}$`);
+  for (const path of ['/employees/12', '/payroll', '/login']) assert.ok(fallback.test(path), path);
+  for (const path of ['/api/v1/auth/login', '/assets/index.js']) assert.ok(!fallback.test(path), path);
+});
