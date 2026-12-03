@@ -1,6 +1,6 @@
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import ChartTooltip from './ChartTooltip';
-import { axis, grid } from './chartTheme';
+import { axis, grid, valueAxis } from './chartTheme';
 
 export function TrendArea({
   data, dataKey = 'value', xKey = 'label', color = '#5B2BEF', height = 240, formatter, name,
@@ -16,7 +16,7 @@ export function TrendArea({
         </defs>
         <CartesianGrid {...grid} />
         <XAxis dataKey={xKey} {...axis} dy={6} />
-        <YAxis {...axis} width={54} />
+        <YAxis {...valueAxis} width={54} />
         <Tooltip content={<ChartTooltip formatter={formatter} />} cursor={{ stroke: '#DDD8EE' }} />
         <Area
           type="monotone" dataKey={dataKey} name={name || dataKey} stroke={color} strokeWidth={2.4}
