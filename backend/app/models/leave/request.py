@@ -44,12 +44,22 @@ class LeaveRequest(BaseModel):
 
     employee = relationship("Employee", back_populates="leave_requests", foreign_keys=[employee_id])
     approver = relationship("Employee", foreign_keys=[approver_id], post_update=True)
+    decided_by = relationship("User", foreign_keys=[decided_by_user_id])
     leave_type = relationship("LeaveType")
 
     __table_args__ = (
         Index("ix_leave_org_status", "organisation_id", "status"),
         Index("ix_leave_org_dates", "organisation_id", "start_date", "end_date"),
     )
+
+    def _decider_label(self) -> str:
+        """Who approved or rejected it; only undecided requests await an approver."""
+        if self.approver:
+            return self.approver.full_name
+        if self.decided_by:
+            person = self.decided_by.employee
+            return person.full_name if person else self.decided_by.name
+        return "Pending assignment" if self.status == "Pending" else "—"
 
     def to_dict(self) -> dict:
         return {
@@ -67,7 +77,7 @@ class LeaveRequest(BaseModel):
             "handover": self.handover,
             "status": self.status,
             "appliedOn": self.applied_on.isoformat() if self.applied_on else None,
-            "approver": self.approver.full_name if self.approver else "Pending assignment",
+            "approver": self._decider_label(),
             "decidedOn": self.decided_at.date().isoformat() if self.decided_at else None,
             "comment": self.decision_comment,
         }
