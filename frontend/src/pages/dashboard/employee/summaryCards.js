@@ -12,8 +12,12 @@ export function payslipCard(summary) {
         value: currency(summary.nextPayslipAmount),
         hint: summary.nextPayslip ? `${period} · paid ${dateShort(summary.nextPayslip)}` : period,
       };
-    case 'pending':
-      return { value: 'Pending', hint: `${period} payroll is not yet approved` };
+    case 'pending': {
+      // The newer run awaits approval; the last released payslip stays visible.
+      const last = summary.lastPayslip;
+      if (!last) return { value: 'Pending', hint: `${period} payroll is not yet approved` };
+      return { value: currency(last.net), hint: `${last.period} · ${period} pending approval` };
+    }
     case 'no_salary':
       return { value: 'Not set up', hint: 'No salary configured — contact HR' };
     default:

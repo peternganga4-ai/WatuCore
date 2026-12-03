@@ -27,3 +27,11 @@ test('the leave card labels the Annual balance', () => {
 test('without an Annual type the leave card shows no figure', () => {
   assert.equal(leaveCard({ leaveBalance: null }).value, '—');
 });
+
+test('while the next run is pending, the last released payslip is still shown', () => {
+  const card = payslipCard({ payslipStatus: 'pending', payslipPeriod: 'December 2026',
+    lastPayslip: { period: 'November 2026', net: 103337, payDate: '2026-11-27' } });
+  assert.match(card.value, /103,337/);
+  assert.match(card.hint, /November 2026/);
+  assert.match(card.hint, /December 2026 pending approval/);
+});
