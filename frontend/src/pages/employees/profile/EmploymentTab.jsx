@@ -29,17 +29,19 @@ export default function EmploymentTab({ emp, gross }) {
         </dl>
       </Card>
 
-      <Card header={{ title: "Compensation", subtitle: "Illustrative structure captured at onboarding" }}>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <PayTile label="Basic salary" value={currency(emp.basicSalary || 0)} />
-          <PayTile label="Allowances" value={currency(emp.allowances || 0)} />
-          <PayTile label="Gross" value={currency(gross)} highlight />
-        </div>
-        <p className="mt-4 text-[11.5px] leading-relaxed text-ink-muted">
-          Statutory deductions (PAYE, NSSF, SHA, Housing Levy) are applied by the payroll engine at run time,
-          not stored on the employee record. Payroll figures in this demo are illustrative only.
-        </p>
-      </Card>
+      {gross != null && (
+        <Card header={{ title: "Compensation", subtitle: "Illustrative structure captured at onboarding" }}>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <PayTile label="Basic salary" value={currency(emp.basicSalary || 0)} />
+            <PayTile label="Allowances" value={currency(emp.allowances || 0)} />
+            <PayTile label="Gross" value={currency(gross)} highlight />
+          </div>
+          <p className="mt-4 text-[11.5px] leading-relaxed text-ink-muted">
+            Statutory deductions (PAYE, NSSF, SHA, Housing Levy) are applied by the payroll engine at run time,
+            not stored on the employee record. Payroll figures in this demo are illustrative only.
+          </p>
+        </Card>
+      )}
     </>
   );
 }

@@ -3,9 +3,11 @@ import Card from '../../../components/common/Card';
 import Avatar from '../../../components/common/Avatar';
 import Badge, { StatusBadge } from '../../../components/common/Badge';
 import { dateShort } from '../../../utils/format';
+import { emergencyContact } from './overviewFacts';
 
 /** The sticky identity card: name, status, contact details and emergency contact. */
 export default function IdentityCard({ emp }) {
+  const contact = emergencyContact(emp.emergency);
   const details = [
     [Contact, 'Employee ID', emp.employeeId],
     [Mail, 'Email', emp.email],
@@ -39,11 +41,9 @@ export default function IdentityCard({ emp }) {
 
       <div className="mt-5 rounded-xl bg-[#FBFAFE] p-3.5 ring-1 ring-inset ring-[#ECE9F6]">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">Emergency contact</p>
-        <p className="mt-1.5 text-[13px] font-semibold text-ink">{emp.emergency?.name || 'Not provided'}</p>
+        <p className="mt-1.5 text-[13px] font-semibold text-ink">{contact?.name || 'Not provided'}</p>
         <p className="text-[12px] text-ink-muted">
-          {emp.emergency
-            ? `${emp.emergency.relationship} · ${emp.emergency.phone}`
-            : 'Add one from Edit profile'}
+          {contact ? contact.detail || 'No phone recorded' : 'No emergency contact on record'}
         </p>
       </div>
     </Card>

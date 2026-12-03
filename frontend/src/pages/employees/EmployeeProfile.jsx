@@ -16,6 +16,7 @@ import EmploymentTab from './profile/EmploymentTab';
 import { AttendanceHistory, LeaveHistory } from './profile/HistoryTabs';
 import PerformanceTab from './profile/PerformanceTab';
 import DocumentsTab from './profile/DocumentsTab';
+import { grossPay } from './profile/overviewFacts';
 
 const EXPORT_COLUMNS = [
   ['Employee ID', 'employeeId'], ['Name', 'name'], ['Email', 'email'], ['Phone', 'phone'],
@@ -45,7 +46,7 @@ export default function EmployeeProfile() {
     );
   }
 
-  const gross = (emp.basicSalary || 0) + (emp.allowances || 0);
+  const gross = grossPay(emp); // null when the API withholds salary from this role
 
   const exportProfile = () => {
     exportToCsv(`employee-${emp.employeeId}`, [emp], EXPORT_COLUMNS);
@@ -87,7 +88,7 @@ export default function EmployeeProfile() {
             {tab === 'attendance' && <AttendanceHistory records={data.attendance} />}
             {tab === 'leave' && <LeaveHistory requests={data.leave} />}
             {tab === 'performance' && <PerformanceTab reviews={data.performance} />}
-            {tab === 'documents' && <DocumentsTab emp={emp} toast={toast} />}
+            {tab === 'documents' && <DocumentsTab employeeId={id} toast={toast} />}
           </div>
         </div>
       </div>

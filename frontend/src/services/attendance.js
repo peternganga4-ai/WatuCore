@@ -25,6 +25,11 @@ export const attendanceService = {
     if (typeof data.record === 'object' && !Array.isArray(data.record)) return [data.record];
     throw new TypeError('Today attendance response must contain a record object.');
   },
+  // One employee's records plus the API's own summary (rate over working days).
+  historyWithSummary: async (employeeId) => {
+    const { data } = await http.get(`/attendance/${employeeId}`);
+    return { history: historyRows(data), summary: data?.summary ?? null };
+  },
   today: async () => objectResponse((await http.get('/attendance/today')).data, 'Today attendance'),
   overview: async (params = {}) => {
     const data = objectResponse((await http.get('/attendance/overview', { params })).data, 'Attendance overview');
