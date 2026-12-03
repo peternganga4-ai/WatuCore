@@ -25,7 +25,7 @@ export function useReportsData(role) {
       employeeService.list({ perPage: 200 }),
       employeeService.growth(),
       attendanceService.rateTrend(),
-      leaveService.trend(),
+      leaveService.usage(),  // approved, pending and rejected days per month
     ]);
     if (role === 'dept_manager') {
       return {

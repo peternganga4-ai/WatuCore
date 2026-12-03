@@ -22,7 +22,8 @@ export default function RecordsTab({ filters, deptOptions, canManual, onManual }
       <DataTable
         pageSize={8}
         rows={filters.filtered}
-        rowKey={(r) => r.id}
+        // System "Absent" rows have no record id; employee and day identify them uniquely.
+        rowKey={(r) => r.id ?? `absent-${r.employeeRef}-${r.date}`}
         emptyTitle="No attendance records match"
         emptyDescription={canManual
           ? 'Try clearing the filters or add a manual entry.'

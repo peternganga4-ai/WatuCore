@@ -48,8 +48,8 @@ export function LeaveHistory({ requests }) {
           rows={requests}
           columns={[
             { key: 'type', header: 'Type' },
-            { key: 'startDate', header: 'From', render: (r) => dateShort(r.startDate) },
-            { key: 'endDate', header: 'To', render: (r) => dateShort(r.endDate) },
+            { key: 'start', header: 'From', render: (r) => dateShort(r.start) },
+            { key: 'end', header: 'To', render: (r) => dateShort(r.end) },
             { key: 'days', header: 'Days' },
             status,
           ]}

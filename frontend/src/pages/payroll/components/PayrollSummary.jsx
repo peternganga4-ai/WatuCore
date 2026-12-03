@@ -15,12 +15,12 @@ export default function PayrollSummary({ totals, trend, deductionChart }) {
     <>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Gross payroll" value={currency(totals.gross || 0)}
-          hint={`${totals.headcount || 0} employees`} icon={Wallet} tone="brand" />
+          hint={`${totals.employees || 0} employees`} icon={Wallet} tone="brand" />
         <StatCard label="Total deductions" value={currency(totals.deductions || 0)}
           hint="PAYE + statutory + other" icon={TrendingDown} tone="danger" />
         <StatCard label="Net payable" value={currency(totals.net || 0)}
           hint="After all deductions" icon={CheckCircle2} tone="success" />
-        <StatCard label="Headcount" value={totals.headcount || 0}
+        <StatCard label="Headcount" value={totals.employees || 0}
           hint="On this run" icon={Users} tone="info" />
       </div>
 
