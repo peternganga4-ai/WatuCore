@@ -2,7 +2,7 @@
 
 from sqlalchemy import func
 
-from app.core.errors import PermissionError_, ValidationError
+from app.core.errors import ConflictError, PermissionError_, ValidationError
 from app.core.permissions import Permission
 from app.extensions import db
 from app.models import Goal, PerformanceReview
@@ -52,6 +52,11 @@ def submit_review(principal, review_id: int, payload: dict) -> dict:
     if payload.get("status") is not None and not (
             payload.get("status") == "Completed" and principal.has(Permission.PERFORMANCE_MANAGE)):
         raise PermissionError_("You cannot change this review status.")
+    # A Completed review is final: results and status no longer change, so nothing re-opens it
+    # and completed_at is never overwritten. Checked after the 403s so they keep priority.
+    if review.status == "Completed" and (supplies_results(payload)
+                                         or payload.get("status") is not None):
+        raise ConflictError("This review is completed and can no longer be changed.")
 
     if is_reviewer and reviewer_fields:
         if payload.get("score") is not None:
