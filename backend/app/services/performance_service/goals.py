@@ -4,7 +4,10 @@ from app.core.errors import NotFoundError, PermissionError_, ValidationError
 from app.core.permissions import Permission
 from app.extensions import db
 from app.models import Employee, Goal
-from .cycles import active_cycle
+from .cycles import active_cycle, tenant_cycle
+
+# The only fields an update may change; owner, tenant and cycle are fixed at creation.
+EDITABLE = ("title", "description", "progress", "weight", "due_on", "status")
 
 
 def list_goals(principal, employee_ref=None, status=None) -> list[dict]:
@@ -43,10 +46,12 @@ def create_goal(principal, payload: dict) -> dict:
     if emp.id != principal.employee_id and not principal.has(Permission.PERFORMANCE_MANAGE):
         raise PermissionError_("You can only set goals for yourself or your team.")
     cycle = active_cycle(principal.organisation_id)
+    if payload.get("cycle_id") is not None:
+        cycle = tenant_cycle(principal.organisation_id, payload["cycle_id"])
     goal = Goal(
         organisation_id=principal.organisation_id,
         employee_id=emp.id,
-        cycle_id=payload.get("cycle_id") or (cycle.id if cycle else None),
+        cycle_id=cycle.id if cycle else None,
         title=payload["title"].strip(),
         description=payload.get("description"),
         progress=int(payload.get("progress") or 0),
@@ -67,9 +72,9 @@ def update_goal(principal, goal_id: int, payload: dict) -> dict:
         raise NotFoundError("That goal could not be found.")
     if goal.employee_id != principal.employee_id and not principal.has(Permission.PERFORMANCE_MANAGE):
         raise PermissionError_("You can only update your own goals.")
-    for key, value in payload.items():
-        if hasattr(goal, key) and value is not None:
-            setattr(goal, key, value)
+    for key in EDITABLE:
+        if payload.get(key) is not None:
+            setattr(goal, key, payload[key])
     if goal.progress >= 100:
         goal.progress = 100
         goal.status = "Completed"

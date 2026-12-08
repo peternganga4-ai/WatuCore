@@ -7,6 +7,10 @@ from app.extensions import db
 from app.models import Employee, Goal, PerformanceReview, ReviewCycle
 from app.services.audit_service import audit
 
+# Largest id a PostgreSQL INTEGER column holds; anything bigger makes the database raise.
+INT_COLUMN_MAX = 2_147_483_647
+NOT_YOURS = "Choose a review cycle in your organisation."
+
 
 def list_cycles(organisation_id: int) -> list[dict]:
     rows = db.session.query(ReviewCycle).filter(ReviewCycle.organisation_id == organisation_id)
@@ -17,6 +21,21 @@ def active_cycle(organisation_id: int) -> ReviewCycle | None:
     return (db.session.query(ReviewCycle)
             .filter_by(organisation_id=organisation_id, is_active=True)
             .order_by(ReviewCycle.starts_on.desc()).first())
+
+
+def tenant_cycle(organisation_id: int, cycle_id) -> ReviewCycle:
+    """The caller's own review cycle, or a 422: a cycle id from a request is never trusted."""
+    # Checked before querying: a malformed id must be a clean 422, never a database error.
+    # bool is excluded because Python treats True/False as the integers 1 and 0.
+    valid = (isinstance(cycle_id, int) and not isinstance(cycle_id, bool)
+             and 1 <= cycle_id <= INT_COLUMN_MAX)
+    if not valid:
+        raise ValidationError({"cycleId": [NOT_YOURS]})
+    cycle = db.session.query(ReviewCycle).filter_by(
+        id=cycle_id, organisation_id=organisation_id).one_or_none()
+    if cycle is None:
+        raise ValidationError({"cycleId": [NOT_YOURS]})
+    return cycle
 
 
 def create_cycle(principal, payload: dict) -> dict:
