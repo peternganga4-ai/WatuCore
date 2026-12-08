@@ -9,6 +9,7 @@ from app.models import Goal, PerformanceReview
 from app.services.audit_service import audit
 from .reviews import get_review
 from .scope import is_person
+from .self_review import refuse_self_assessment, supplies_results
 
 
 def _sync_goal_counts(review: PerformanceReview) -> None:
@@ -25,16 +26,24 @@ def _sync_goal_counts(review: PerformanceReview) -> None:
 
 def submit_review(principal, review_id: int, payload: dict) -> dict:
     review = get_review(principal, review_id)
-    # HR (PERFORMANCE_MANAGE) counts as a reviewer on any review it can reach.
-    is_reviewer = (is_person(principal, review.reviewer_id)
-                   or principal.has(Permission.PERFORMANCE_MANAGE))
     is_subject = is_person(principal, review.employee_id)
+    # Results and status changes on one's own review are refused before anything is applied.
+    if supplies_results(payload) or payload.get("status") is not None:
+        refuse_self_assessment(principal, review.employee_id)
+    # HR (PERFORMANCE_MANAGE) counts as a reviewer on any review it can reach, except its own:
+    # being the reviewed employee overrides both that permission and any self-assignment.
+    is_reviewer = not is_subject and (is_person(principal, review.reviewer_id)
+                                      or principal.has(Permission.PERFORMANCE_MANAGE))
+    # The schema loads `employeeComment` as `employee_comment`.
+    comment = payload.get("employee_comment")
 
     # The employee's comment is theirs alone; reviewers cannot write it for them.
-    if payload.get("employeeComment") is not None:
+    if comment is not None:
         if not is_subject:
             raise PermissionError_("Only the employee being reviewed can add an employee comment.")
-        review.employee_comment = payload["employeeComment"]
+        # A blank comment is ignored, so it can never wipe the comment already given.
+        if comment.strip():
+            review.employee_comment = comment
 
     reviewer_fields = (payload.get("score") is not None or payload.get("feedback")
                        or payload.get("competencies") is not None)
@@ -64,7 +73,9 @@ def submit_review(principal, review_id: int, payload: dict) -> dict:
         review.completed_at = func.now()
     elif not is_subject and not is_reviewer:
         raise PermissionError_("You cannot update this review.")
-    elif not payload.get("employeeComment"):
+    # "In Progress" is for reviews still being worked on; a Completed review stays final, so
+    # an empty or no-op request never silently reopens it.
+    elif not is_subject and review.status != "Completed":
         review.status = "In Progress"
 
     audit("performance.review_submitted", actor=principal.user, resource_type="review",

@@ -8,9 +8,13 @@ from app.models import Employee, Goal, PerformanceReview, ReviewCycle
 from app.services.audit_service import audit
 from .cycles import active_cycle
 from .scope import can_view, linked_match, scope_reviews
+from .self_review import refuse_self_assessment, refuse_self_reviewer, supplies_results
 
 
 def create_review(principal, employee: Employee, payload: dict) -> dict:
+    # A pending review of oneself is fine (cycle launch makes one); results are not.
+    if supplies_results(payload):
+        refuse_self_assessment(principal, employee.id)
     cycle = None
     if payload.get("cycle_id"):
         cycle = db.session.query(ReviewCycle).filter_by(
@@ -35,6 +39,7 @@ def create_review(principal, employee: Employee, payload: dict) -> dict:
             raise ValidationError({"reviewerRef": ["Choose a reviewer in your organisation."]})
     elif employee.manager_id:
         reviewer = employee.manager
+    refuse_self_reviewer(employee.id, reviewer.id if reviewer else None)
 
     review = PerformanceReview(
         organisation_id=principal.organisation_id,
