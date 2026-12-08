@@ -1,6 +1,6 @@
-# Portfolio demo hosting: Vercel + Render + Neon
+# Portfolio hosting: Vercel + Render + Neon
 
-A public demonstration, not a commercial launch. Nothing here runs automatically.
+A hosted portfolio deployment, not a commercial launch. Nothing here runs automatically.
 
 ```
 Browser -> Vercel (frontend/dist) --/api/*--> Render (gunicorn, wsgi:app) -> Neon PostgreSQL
@@ -96,5 +96,5 @@ Step 6 must show `0009_employee_change_requests (head)` (newest in `backend/migr
 
 - Render Free sleeps after about 15 idle minutes; the next visit waits 30-60 s.
 - Render's filesystem is temporary: uploaded documents vanish on restart or deploy.
-- Startup requires SMTP settings until a demo mode exists; no rate limiting beyond the per-account lockout (nginx limits do not apply on Render).
+- Startup requires SMTP settings; no rate limiting beyond the per-account lockout (nginx limits do not apply on Render).
 - Neon Free suspends idle compute (about a second to wake) and has a small storage quota.

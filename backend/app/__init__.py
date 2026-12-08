@@ -6,7 +6,6 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.config import DEV_DATABASE_URL, resolve_config
 from app.config.database import with_utc_sessions
-from app.core.demo_mode import register_demo_guard
 from app.core.error_handlers import register_error_handlers
 from app.core.production_checks import check_production_settings
 from app.core.security_headers import register_security_headers
@@ -22,7 +21,6 @@ def create_app(config_name=None, config_object=None):
     # database. Never silently fall back to the development defaults.
     if not app.testing and app.config.get("DEBUG") is False:
         check_production_settings(app.config, DEV_DATABASE_URL, app.logger)
-    register_demo_guard(app)  # inert unless DEMO_MODE is true (core/demo_mode/policy.py)
 
     proxy_count = int(app.config.get("PROXY_FIX_COUNT", 0) or 0)
     if proxy_count > 0:

@@ -73,8 +73,5 @@ class BaseConfig:
     SESSION_COOKIE_SAMESITE = "Lax"
     MAX_CONTENT_LENGTH = 4 * 1024 * 1024  # 4 MB JSON bodies
 
-    # Public portfolio demo: refuse every write that core/demo_mode/policy.py does not allow.
-    DEMO_MODE = _bool("DEMO_MODE", False)
-
     API_PREFIX = "/api/v1"
     PROXY_FIX_COUNT = _int("PROXY_FIX_COUNT", 0)
