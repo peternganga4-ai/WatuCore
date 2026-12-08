@@ -1,5 +1,6 @@
 """Headcount, growth and department distribution."""
 
+import calendar
 from datetime import date, timedelta
 from sqlalchemy import func
 
@@ -67,16 +68,25 @@ def department_distribution(organisation_id: int, department_id=None) -> list[di
                   key=lambda d: d["value"], reverse=True)
 
 
-def birthdays(organisation_id: int, days: int = 30, department_id=None) -> list[dict]:
-    today = date.today()
+def _birthday_in(dob: date, year: int) -> date:
+    """The birthday's date in `year`; 29 February falls on 28 February in non-leap years."""
+    # date.replace cannot build 29 February in a non-leap year (ValueError). The stored
+    # date of birth is never changed: this only places the yearly celebration.
+    if (dob.month, dob.day) == (2, 29) and not calendar.isleap(year):
+        return date(year, 2, 28)
+    return dob.replace(year=year)
+
+
+def birthdays(organisation_id: int, days: int = 30, department_id=None,
+              today: date | None = None) -> list[dict]:
+    today = today or date.today()
     people = _active_employees(organisation_id, department_id).filter(Employee.dob.isnot(None)).all()
     out = []
     for emp in people:
-        # TODO: a 29 February birthday raises ValueError here in non-leap years.
-        this_year = emp.dob.replace(year=today.year)
+        this_year = _birthday_in(emp.dob, today.year)
         delta = (this_year - today).days
         if delta < 0:
-            this_year = emp.dob.replace(year=today.year + 1)
+            this_year = _birthday_in(emp.dob, today.year + 1)
             delta = (this_year - today).days
         if delta <= days:
             out.append({"name": emp.full_name, "date": this_year.isoformat(),
