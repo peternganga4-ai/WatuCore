@@ -4,20 +4,28 @@ Regression: the leave card added every leave type together (161 days for the
 default types), counted "On Leave" marks as attendance and used calendar days.
 """
 
-from datetime import date, time
+from datetime import date, time, timedelta
 
 from app.extensions import db
 from app.models import AttendanceRecord, Employee, LeaveType
 from app.services.bootstrap_service import seed_org_defaults
 from app.services.dashboard_service.employee_attendance import attendance_summary
 from tests.helpers import add_employee, add_user, bearer, tenant, token_for
-from tests.leave_helpers import apply, leave_company, weekday
+from tests.leave_helpers import apply, leave_company
 
 
 def _card(client, token):
     response = client[0].get("/api/v1/dashboard/employee", headers=bearer(token))
     assert response.status_code == 200
     return response.get_json()
+
+
+def _monday_this_year() -> date:
+    """A Monday in the current leave year: the request hits the balance the card shows."""
+    # A date weeks ahead crosses into next year in December, and leave is charged to the
+    # year it starts in; the leave API accepts past dates, so mid-year works all year round.
+    june = date(date.today().year, 6, 1)
+    return june + timedelta(days=(7 - june.weekday()) % 7)
 
 
 def _default_types_employee(app):
@@ -39,7 +47,7 @@ def test_leave_card_is_annual_balance_not_the_sum_of_all_types(app, client):
 
 def test_leave_card_matches_the_leave_page_after_a_pending_request(app, client):
     tokens = leave_company(app)
-    start = weekday(4)
+    start = _monday_this_year()
     assert apply(client[0], tokens["employee"], start, start).status_code == 201
     page = client[0].get("/api/v1/leave-balances", headers=bearer(tokens["employee"]))
     annual = next(row for row in page.get_json() if row["type"] == "Annual")
