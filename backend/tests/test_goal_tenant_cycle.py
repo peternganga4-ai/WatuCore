@@ -50,18 +50,19 @@ def test_service_accepts_a_cycle_from_the_same_tenant(app, client):
         assert db.session.get(Goal, made["id"]).cycle_id == own
 
 
-def test_api_never_stores_a_foreign_cycle_on_create(app, client):
+def test_api_refuses_a_foreign_cycle_on_create(app, client):
     c = client[0]
     with app.app_context():
-        hr, staff, own, foreign = _setup()
+        hr, staff, _, foreign = _setup()
         token = token_for(hr)
     for path in ("/api/v1/performance/goals", f"/api/v1/employees/{staff}/goals"):
         made = c.post(path, headers=bearer(token),
                       json={"title": "API goal", "employeeRef": staff, "cycleId": foreign})
-        assert made.status_code == 201, made.get_json()
+        # A cycle of another tenant is refused, never silently swapped for the active one.
+        assert made.status_code == 422, made.get_json()
+        assert "cycleId" in made.get_json()["errors"]
         with app.app_context():
-            # cycleId is not an API input: the goal joins the caller's own active cycle.
-            assert db.session.get(Goal, made.get_json()["id"]).cycle_id == own
+            assert db.session.query(Goal).count() == 0
 
 
 def test_update_never_moves_a_goal_to_another_cycle_tenant_or_owner(app, client):

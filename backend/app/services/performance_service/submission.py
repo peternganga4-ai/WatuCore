@@ -5,23 +5,17 @@ from sqlalchemy import func
 from app.core.errors import ConflictError, PermissionError_, ValidationError
 from app.core.permissions import Permission
 from app.extensions import db
-from app.models import Goal, PerformanceReview
+from app.models import PerformanceReview
 from app.services.audit_service import audit
+from .goal_counts import cycle_goal_counts
 from .reviews import get_review
 from .scope import is_person
 from .self_review import refuse_self_assessment, supplies_results
 
 
 def _sync_goal_counts(review: PerformanceReview) -> None:
-    total = db.session.query(func.count(Goal.id)).filter(
-        Goal.organisation_id == review.organisation_id,
-        Goal.employee_id == review.employee_id).scalar() or 0
-    met = db.session.query(func.count(Goal.id)).filter(
-        Goal.organisation_id == review.organisation_id,
-        Goal.employee_id == review.employee_id,
-        Goal.status == "Completed").scalar() or 0
-    review.goals_total = total
-    review.goals_met = met
+    review.goals_total, review.goals_met = cycle_goal_counts(
+        review.organisation_id, review.employee_id, review.cycle_id)
 
 
 def submit_review(principal, review_id: int, payload: dict) -> dict:

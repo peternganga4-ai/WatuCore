@@ -1,11 +1,10 @@
 """Review cycles: listing, creation and launch."""
 
-from sqlalchemy import func
-
 from app.core.errors import NotFoundError, ValidationError
 from app.extensions import db
-from app.models import Employee, Goal, PerformanceReview, ReviewCycle
+from app.models import Employee, PerformanceReview, ReviewCycle
 from app.services.audit_service import audit
+from .goal_counts import cycle_goal_counts
 
 # Largest id a PostgreSQL INTEGER column holds; anything bigger makes the database raise.
 INT_COLUMN_MAX = 2_147_483_647
@@ -70,9 +69,7 @@ def launch_cycle(principal, cycle_id: int) -> dict:
         if exists:
             continue
         reviewer = emp.manager
-        goals_total = db.session.query(func.count(Goal.id)).filter(
-            Goal.organisation_id == principal.organisation_id,
-            Goal.employee_id == emp.id).scalar() or 0
+        goals_total, _ = cycle_goal_counts(principal.organisation_id, emp.id, cycle.id)
         db.session.add(PerformanceReview(
             organisation_id=principal.organisation_id, cycle_id=cycle.id, employee_id=emp.id,
             reviewer_id=reviewer.id if reviewer else None,

@@ -43,6 +43,7 @@ class Goal(BaseModel):
             "due": self.due_on.isoformat() if self.due_on else None,
             "weight": self.weight,
             "status": self.status,
+            "cycleId": self.cycle_id,
             "employeeRef": self.employee_id,
             "employee": self.employee.full_name if self.employee else None,
         }

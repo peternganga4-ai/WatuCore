@@ -3,6 +3,7 @@
 from marshmallow import fields, validate
 
 from app.schemas.base import ApiSchema
+from app.services.performance_service.cycles import INT_COLUMN_MAX
 
 
 class CycleSchema(ApiSchema):
@@ -41,3 +42,6 @@ class GoalSchema(ApiSchema):
     due_on = fields.Date(load_default=None, allow_none=True, data_key="due")
     status = fields.String(load_default="Not Started")
     employee_ref = fields.Integer(load_default=None, allow_none=True, data_key="employeeRef")
+    # strict: booleans, strings and floats are refused, not coerced; fixed after creation.
+    cycle_id = fields.Integer(load_default=None, allow_none=True, strict=True, data_key="cycleId",
+                              validate=validate.Range(min=1, max=INT_COLUMN_MAX))

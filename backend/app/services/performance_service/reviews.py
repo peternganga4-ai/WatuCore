@@ -1,12 +1,11 @@
 """Creating, listing and reading performance reviews."""
 
-from sqlalchemy import func
-
 from app.core.errors import ConflictError, NotFoundError, PermissionError_, ValidationError
 from app.extensions import db
-from app.models import Employee, Goal, PerformanceReview, ReviewCycle
+from app.models import Employee, PerformanceReview, ReviewCycle
 from app.services.audit_service import audit
 from .cycles import active_cycle
+from .goal_counts import cycle_goal_counts
 from .scope import can_view, linked_match, scope_reviews
 from .self_review import refuse_self_assessment, refuse_self_reviewer, supplies_results
 
@@ -40,6 +39,9 @@ def create_review(principal, employee: Employee, payload: dict) -> dict:
     elif employee.manager_id:
         reviewer = employee.manager
     refuse_self_reviewer(employee.id, reviewer.id if reviewer else None)
+    # Only this cycle's goals count; "met" is captured when a score is given.
+    goals_total, goals_met = cycle_goal_counts(principal.organisation_id, employee.id, cycle.id)
+    scored = payload.get("score") is not None
 
     review = PerformanceReview(
         organisation_id=principal.organisation_id,
@@ -51,9 +53,9 @@ def create_review(principal, employee: Employee, payload: dict) -> dict:
         feedback=payload.get("feedback"),
         due_on=payload.get("due") or cycle.due_on,
         competencies=payload.get("competencies") or {},
-        goals_total=db.session.query(func.count(Goal.id)).filter_by(
-            organisation_id=principal.organisation_id, employee_id=employee.id).scalar() or 0,
-        status="Reviewed" if payload.get("score") is not None else "Pending",
+        goals_total=goals_total,
+        goals_met=goals_met if scored else 0,
+        status="Reviewed" if scored else "Pending",
     )
     db.session.add(review)
     audit("performance.review_created", actor=principal.user, resource_type="review",

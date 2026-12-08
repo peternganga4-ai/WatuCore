@@ -4,7 +4,7 @@ from app.core.errors import NotFoundError, PermissionError_, ValidationError
 from app.core.permissions import Permission
 from app.extensions import db
 from app.models import Employee, Goal
-from .cycles import active_cycle, tenant_cycle
+from .goal_cycle import goal_cycle
 
 # The only fields an update may change; owner, tenant and cycle are fixed at creation.
 EDITABLE = ("title", "description", "progress", "weight", "due_on", "status")
@@ -45,9 +45,7 @@ def create_goal(principal, payload: dict) -> dict:
     emp = resolve_employee(principal, employee_ref)
     if emp.id != principal.employee_id and not principal.has(Permission.PERFORMANCE_MANAGE):
         raise PermissionError_("You can only set goals for yourself or your team.")
-    cycle = active_cycle(principal.organisation_id)
-    if payload.get("cycle_id") is not None:
-        cycle = tenant_cycle(principal.organisation_id, payload["cycle_id"])
+    cycle = goal_cycle(principal, emp, payload.get("cycle_id"))
     goal = Goal(
         organisation_id=principal.organisation_id,
         employee_id=emp.id,
