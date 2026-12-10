@@ -11,9 +11,10 @@ from app.extensions import db
 from app.models import AttendanceCorrection, Employee
 from app.services.audit_service import audit
 from app.services.notification_service import employee_users, notify_users
-from app.utils.dates import hm, minutes_between, naive_utcnow
+from app.utils.dates import hm, naive_utcnow
 from .correction_rules import can_review
-from .schedules import _get_or_create_record, _late_minutes, _schedule_for
+from .day_totals import apply_hours, apply_lateness
+from .schedules import _get_or_create_record
 
 LINK = "/app/attendance"
 
@@ -28,18 +29,11 @@ def _apply(correction, employee, reviewer) -> dict:
     # A correction may fix one side only; the other recorded time is kept.
     record.check_in = correction.requested_check_in or record.check_in
     record.check_out = correction.requested_check_out or record.check_out
-    if record.check_in:
-        record.late_minutes, record.status = _late_minutes(
-            employee.organisation, employee.department_id, record.check_in)
+    apply_lateness(record, employee)
     if correction.kind in ("incorrect_lateness", "disputed_absence"):
         # The reviewer accepted that the day was worked on time.
         record.late_minutes, record.status = 0, "Present"
-    # Hours worked; overtime is anything beyond the schedule's daily hours.
-    worked = minutes_between(record.check_in, record.check_out) or 0
-    schedule = _schedule_for(employee.organisation, employee.department_id)
-    expected = float(schedule.daily_hours) if schedule else 8.0
-    record.hours_worked = worked
-    record.overtime_hours = round(max(0.0, worked - expected), 2)
+    apply_hours(record, employee)
     record.source, record.regularised_by_id = "correction", reviewer.id
     record.approved_at = naive_utcnow()
     db.session.flush()

@@ -7,8 +7,8 @@ from app.core.permissions import Permission
 from app.extensions import db
 from app.models import AttendanceRecord, Employee
 from app.services.audit_service import audit
-from app.utils.dates import minutes_between
-from .schedules import _get_or_create_record, _late_minutes
+from .day_totals import apply_hours, apply_lateness
+from .schedules import _get_or_create_record
 
 
 def manual_entry(principal, payload: dict) -> dict:
@@ -29,15 +29,11 @@ def manual_entry(principal, payload: dict) -> dict:
     record.note = payload.get("note")
     record.regularised_by_id = principal.id
 
-    if record.check_out:
-        # TODO: always derive hours from the times; client-sent hours are trusted today.
-        worked = payload.get("hours") or minutes_between(record.check_in, record.check_out) or 0
-        record.hours_worked = worked
-    else:
-        record.hours_worked = 0
-    late, status = _late_minutes(emp.organisation, emp.department_id, record.check_in)
-    record.late_minutes = late
-    record.status = payload.get("status") or status
+    apply_lateness(record, emp)
+    if payload.get("status"):
+        record.status = payload["status"]
+    # Any client-sent `hours` is ignored: hours and overtime come from the times.
+    apply_hours(record, emp)
 
     audit("attendance.manual_entry", actor=principal.user, resource_type="attendance",
           resource_id=record.id,

@@ -8,8 +8,9 @@ from app.core.permissions import Permission
 from app.extensions import db
 from app.models import AttendanceRecord, Employee
 from app.services.audit_service import audit
-from app.utils.dates import hm, minutes_between
-from .schedules import _get_or_create_record, _late_minutes, _schedule_for
+from app.utils.dates import hm
+from .day_totals import apply_hours
+from .schedules import _get_or_create_record, _late_minutes
 
 
 # Clock in / out / manual
@@ -72,11 +73,7 @@ def clock_out(principal, payload: dict, now: datetime | None = None) -> dict:
         raise ValidationError(message=f"You already clocked out today at {hm(record.check_out)}.")
 
     record.check_out = now.time().replace(microsecond=0)
-    worked = minutes_between(record.check_in, record.check_out) or 0
-    record.hours_worked = worked
-    schedule = _schedule_for(emp.organisation, emp.department_id)
-    expected = float(schedule.daily_hours) if schedule else 8.0
-    record.overtime_hours = round(max(0.0, worked - expected), 2)
+    worked = apply_hours(record, emp)
 
     audit("attendance.clock_out", actor=principal.user, resource_type="attendance",
           resource_id=record.id, summary=f"{emp.full_name} clocked out at {hm(record.check_out)}",
