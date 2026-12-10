@@ -1,6 +1,5 @@
 from marshmallow import fields, validate, validates_schema, ValidationError as MarshmallowValidationError
 
-from app.models.attendance import ATTENDANCE_STATUSES
 from app.schemas.base import ApiSchema
 
 
@@ -23,7 +22,9 @@ class ManualAttendanceSchema(ApiSchema):
     check_in = fields.Time(required=True, data_key="checkIn")
     check_out = fields.Time(load_default=None, allow_none=True, data_key="checkOut")
     hours = fields.Float(load_default=None, allow_none=True, validate=validate.Range(min=0, max=24))
-    status = fields.String(load_default=None, allow_none=True, validate=validate.OneOf(ATTENDANCE_STATUSES))
+    # Present/Late come from the check-in; Remote is the only status HR may choose.
+    status = fields.String(load_default=None, allow_none=True, validate=validate.OneOf(
+        ["Remote"], error="Only Remote can be chosen; Present and Late are worked out."))
     note = fields.String(load_default=None, allow_none=True, validate=validate.Length(max=500))
 
 

@@ -2,12 +2,13 @@
 
 from datetime import date
 
-from app.core.errors import NotFoundError, ValidationError
+from app.core.errors import NotFoundError
 from app.core.permissions import Permission
 from app.extensions import db
 from app.models import AttendanceRecord, Employee
 from app.services.audit_service import audit
 from .day_totals import apply_hours, apply_lateness
+from .manual_rules import validate_manual
 from .schedules import _get_or_create_record
 
 
@@ -19,14 +20,18 @@ def manual_entry(principal, payload: dict) -> dict:
         Employee.deleted_at.is_(None)).one_or_none()
     if not emp:
         raise NotFoundError("That employee could not be found.")
-    if payload["date"] > date.today():
-        raise ValidationError({"date": ["Attendance cannot be recorded for a future date."]})
+    # Hours are counted in whole minutes, so times are checked and stored to the minute.
+    for key in ("check_in", "check_out"):
+        if payload.get(key) is not None:
+            payload[key] = payload[key].replace(second=0, microsecond=0)
+    # Every rule is checked before the day is created or overwritten.
+    reason = validate_manual(principal, emp, payload)
 
     record = _get_or_create_record(emp.organisation_id, emp.id, payload["date"])
     record.check_in = payload["check_in"]
     record.check_out = payload.get("check_out")
     record.source = "manual"
-    record.note = payload.get("note")
+    record.note = reason
     record.regularised_by_id = principal.id
 
     apply_lateness(record, emp)
