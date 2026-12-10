@@ -11,8 +11,9 @@ from app.extensions import db
 from app.models import AttendanceCorrection, Employee
 from app.services.audit_service import audit
 from app.services.notification_service import employee_users, notify_users
-from app.utils.dates import hm, naive_utcnow
+from app.utils.dates import naive_utcnow
 from .correction_rules import can_review
+from .day_snapshot import EMPTY_DAY, day_snapshot
 from .day_totals import apply_hours, apply_lateness
 from .schedules import _get_or_create_record
 
@@ -21,8 +22,8 @@ LINK = "/app/attendance"
 
 def _apply(correction, employee, reviewer) -> dict:
     record = _get_or_create_record(correction.organisation_id, employee.id, correction.work_date)
-    before = {"checkIn": hm(record.check_in), "checkOut": hm(record.check_out),
-              "status": record.status if record.id else None}
+    # A day with no record yet keeps an all-empty "before", as it always has.
+    before = day_snapshot(record) or dict(EMPTY_DAY)
     # Keep the day as it was, so every change can be explained and undone by hand.
     correction.original_check_in, correction.original_check_out = record.check_in, record.check_out
     correction.original_status = before["status"]
@@ -38,9 +39,7 @@ def _apply(correction, employee, reviewer) -> dict:
     record.approved_at = naive_utcnow()
     db.session.flush()
     correction.attendance_record_id = record.id
-    return {"before": before, "after": {"checkIn": hm(record.check_in),
-                                        "checkOut": hm(record.check_out),
-                                        "status": record.status}}
+    return {"before": before, "after": day_snapshot(record)}
 
 
 def decide_correction(principal, correction_id: int, decision: str, note: str | None) -> dict:
