@@ -14,7 +14,6 @@ import NotFound from '../pages/public/NotFound';
 
 import HRDashboard from '../pages/dashboard/HRDashboard';
 import EmployeeDashboard from '../pages/dashboard/EmployeeDashboard';
-
 import EmployeeList from '../pages/employees/EmployeeList';
 import AddEmployee from '../pages/employees/AddEmployee';
 import EmployeeProfile from '../pages/employees/EmployeeProfile';
@@ -36,6 +35,7 @@ import ProfilePage from '../pages/profile/ProfilePage';
 import ChangePasswordPage from '../pages/profile/ChangePasswordPage';
 import MyDocumentsPage from '../pages/documents/MyDocumentsPage';
 import EmployeeRequestsPage from '../pages/requests/EmployeeRequestsPage';
+import AuditLogPage from '../pages/audit/AuditLogPage';
 import { useAuth } from '../context/AuthContext';
 
 /** Dashboard picks the right variant from the authenticated session state. */
@@ -89,6 +89,7 @@ export default function AppRoutes() {
             <Route path="users" element={<UsersPage />} />
             <Route path="documents" element={<MyDocumentsPage />} />
             <Route path="requests" element={<EmployeeRequestsPage />} />
+            <Route path="audit" element={<AuditLogPage />} />
           </Route>
         </Route>
       </Route>
