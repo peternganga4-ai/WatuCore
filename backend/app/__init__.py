@@ -9,6 +9,7 @@ from app.config.database import with_utc_sessions
 from app.core.error_handlers import register_error_handlers
 from app.core.production_checks import check_production_settings
 from app.core.security_headers import register_security_headers
+from app.commands.document_storage_check import register_document_commands
 from app.commands.session_cleanup import register_session_commands
 from app.extensions import bcrypt, cors, db, jwt, migrate
 
@@ -52,6 +53,7 @@ def create_app(config_name=None, config_object=None):
         return jsonify({"status": "ok", "database": "ok"})
 
     register_session_commands(app)
+    register_document_commands(app)
 
     @app.cli.command("seed-dev")
     def seed_dev():

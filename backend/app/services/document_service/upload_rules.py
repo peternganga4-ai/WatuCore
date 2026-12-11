@@ -8,6 +8,8 @@ Rules:
   an Approved document is changed by HR only.
 """
 
+import re
+
 from app.core.errors import PermissionError_, ValidationError
 from app.core.permissions import Permission
 from app.extensions import db
@@ -15,6 +17,18 @@ from app.models import DocumentRequest
 from .access import get_document
 
 EMPLOYEE_REPLACEABLE = ("Uploaded", "Rejected")
+MAX_ID = 2_147_483_647  # ids are 32-bit integers in the database
+
+
+def form_id(form: dict, field: str) -> int | None:
+    """A form id as a positive whole number, or None when blank; anything else is a 422,
+    checked before any lookup so a bad value never reaches the database."""
+    raw = str(form.get(field) or "").strip()
+    if not raw:
+        return None
+    if not re.fullmatch(r"[0-9]{1,10}", raw) or not 0 < int(raw) <= MAX_ID:
+        raise ValidationError({field: ["Must be a valid id."]})
+    return int(raw)
 
 
 def open_request(principal, employee, request_id, category):

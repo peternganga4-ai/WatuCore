@@ -15,15 +15,16 @@ from app.utils.dates import naive_utcnow
 from .access import target_employee
 from .categories import tenant_category
 from .notifications import document_uploaded
-from .upload_rules import check_may_upload, open_request, replaceable
+from .upload_rules import check_may_upload, form_id, open_request, replaceable
 
 
 def upload_document(principal, employee_ref, upload, form: dict) -> dict:
-    employee = target_employee(principal, employee_ref)
-    category = tenant_category(principal.organisation_id, form.get("categoryId"))
-    request = open_request(principal, employee, form.get("requestId"), category)
+    employee = target_employee(principal, employee_ref)  # 404 outside the caller's reach first
+    ids = {field: form_id(form, field) for field in ("categoryId", "requestId", "replaces")}
+    category = tenant_category(principal.organisation_id, ids["categoryId"])
+    request = open_request(principal, employee, ids["requestId"], category)
     is_manager = check_may_upload(principal, employee, category, request)
-    previous = replaceable(principal, employee, form.get("replaces"), is_manager)
+    previous = replaceable(principal, employee, ids["replaces"], is_manager)
     filename, content_type = check_upload(upload)
     title = (form.get("title") or "").strip()[:160] or filename
 

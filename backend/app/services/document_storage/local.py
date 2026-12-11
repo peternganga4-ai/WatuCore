@@ -59,6 +59,25 @@ class LocalDocumentStorage:
             raise
         return StoredFile(key=key, size=size, sha256=digest.hexdigest())
 
+    def exists(self, key: str) -> bool:
+        try:
+            return os.path.isfile(self._path(key))
+        except NotFoundError:  # not a key this storage could have made
+            return False
+
+    def stored_keys(self) -> set[str]:
+        """Every complete stored file's key; read-only. An absent root holds nothing yet.
+        OSError (unreadable root or folder) is left to the caller to report."""
+        if not os.path.exists(self.root):
+            return set()
+        keys = set()
+        for folder in os.listdir(self.root):
+            folder_path = os.path.join(self.root, folder)
+            if os.path.isdir(folder_path):
+                keys.update(f"{folder}/{name}" for name in os.listdir(folder_path)
+                            if KEY_PATTERN.match(f"{folder}/{name}"))
+        return keys
+
     def open_path(self, key: str) -> str:
         path = self._path(key)
         if not os.path.isfile(path):
