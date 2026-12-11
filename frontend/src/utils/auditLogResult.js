@@ -47,9 +47,9 @@ export const failed = (error) => ({
   error: error?.message || 'The audit log could not be loaded.',
 });
 
-/** loading | error | empty | no-match | ready */
+/** loading | error | empty | no-match | ready. An empty later page offers the way back too. */
 export function auditListView(result, query) {
   if (result.status === 'loading' || result.status === 'error') return result.status;
   if (result.items.length) return 'ready';
-  return query.q || query.action ? 'no-match' : 'empty';
+  return query.q || query.action || query.page > 1 ? 'no-match' : 'empty';
 }

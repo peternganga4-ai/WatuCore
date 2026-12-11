@@ -63,5 +63,6 @@ test('the screen state tells an empty log from a search with no matches', () => 
   assert.equal(auditListView(none, query), 'empty');
   assert.equal(auditListView(none, { ...query, q: 'Jane' }), 'no-match');
   assert.equal(auditListView(none, { ...query, action: 'leave.' }), 'no-match');
+  assert.equal(auditListView(none, { ...query, page: 3 }), 'no-match'); // clearing returns to page 1
   assert.equal(auditListView(loaded(PAGE), query), 'ready');
 });

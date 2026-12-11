@@ -4,9 +4,11 @@ import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import { Loader } from '../../components/common/Spinner';
 import useAuditLogs from '../../hooks/useAuditLogs';
+import useAuditDetail from '../../hooks/useAuditDetail';
 import { auditListView } from '../../utils/auditLogResult';
 import AuditLogFilters from './components/AuditLogFilters';
 import AuditLogTable from './components/AuditLogTable';
+import AuditDetailModal from './components/AuditDetailModal';
 
 /**
  * The company audit trail for HR managers and company admins. The route guard only
@@ -14,6 +16,7 @@ import AuditLogTable from './components/AuditLogTable';
  */
 export default function AuditLogPage() {
   const audit = useAuditLogs();
+  const detail = useAuditDetail();
   const { result } = audit;
   const view = auditListView(result, audit.query);
   return (
@@ -39,9 +42,10 @@ export default function AuditLogPage() {
         )}
         {view === 'ready' && (
           <AuditLogTable items={result.items} pagination={result.pagination}
-            setPage={audit.setPage} />
+            setPage={audit.setPage} onView={detail.open} />
         )}
       </section>
+      <AuditDetailModal detail={detail} />
     </div>
   );
 }
