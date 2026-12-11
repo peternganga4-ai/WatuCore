@@ -24,6 +24,8 @@ export const ROUTE_ACCESS = {
   '/app/recruitment': ['hr_manager', 'company_admin'],
   '/app/performance': ['hr_manager', 'company_admin', 'dept_manager', 'employee'],
   '/app/reports': ['hr_manager', 'company_admin', 'dept_manager', 'payroll_officer'],
+  // The company audit trail; the API still checks audit:view and scopes rows to the company.
+  '/app/audit': ['hr_manager', 'company_admin'],
   '/app/settings': ['hr_manager', 'company_admin'],
   '/app/users': ['company_admin'],
   '/app/profile': ['hr_manager', 'company_admin', 'dept_manager', 'payroll_officer', 'employee'],

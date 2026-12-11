@@ -20,7 +20,10 @@ export const HR_MANAGER_NAV = [
   },
   {
     label: 'Insights',
-    items: [{ to: '/app/reports', label: 'Reports & Analytics', icon: 'BarChart3' }],
+    items: [
+      { to: '/app/reports', label: 'Reports & Analytics', icon: 'BarChart3' },
+      { to: '/app/audit', label: 'Audit log', icon: 'ScrollText' },
+    ],
   },
   {
     label: 'Account',
@@ -49,7 +52,13 @@ export const COMPANY_ADMIN_NAV = [
     ],
   },
   { label: 'Finance', items: [{ to: '/app/payroll', label: 'Payroll', icon: 'Wallet' }] },
-  { label: 'Insights', items: [{ to: '/app/reports', label: 'Reports & Analytics', icon: 'BarChart3' }] },
+  {
+    label: 'Insights',
+    items: [
+      { to: '/app/reports', label: 'Reports & Analytics', icon: 'BarChart3' },
+      { to: '/app/audit', label: 'Audit log', icon: 'ScrollText' },
+    ],
+  },
   {
     label: 'Account',
     items: [
