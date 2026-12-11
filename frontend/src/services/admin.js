@@ -1,5 +1,6 @@
 import http from './http';
-import { arrayResponse } from './arrayResponse';
+import { arrayResponse, objectResponse } from './arrayResponse';
+import { auditLogDetailPath, auditLogsParams } from './auditRequests';
 export const adminService = {
   users: async () => arrayResponse((await http.get('/admin/users')).data, 'Admin users'),
   roles: async () => arrayResponse((await http.get('/admin/roles')).data, 'Admin roles'),
@@ -18,6 +19,12 @@ export const adminService = {
     target: row.resource ? row.resource + (row.resourceId ? ' #' + row.resourceId : '') : '—',
     severity: row.status === 'failure' ? 'danger' : 'neutral',
   })),
+  // This company's audit trail, as served: { items, pagination }.
+  companyAuditLogs: async (filters) => objectResponse(
+    (await http.get('/admin/audit-logs', { params: auditLogsParams(filters) })).data, 'Company audit logs'),
+  // One entry with its allow-listed `details` (null when none are recorded).
+  auditLogDetail: async (id) =>
+    objectResponse((await http.get(auditLogDetailPath(id))).data, 'Audit log detail'),
   integrations: async () => arrayResponse((await http.get('/admin/integrations')).data, 'Integrations'),
   tenants: async () => arrayResponse((await http.get('/platform/tenants')).data, 'Tenants'),
   // The API does not measure uptime, so it is null rather than an invented figure.
