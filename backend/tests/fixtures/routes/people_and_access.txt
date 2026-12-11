@@ -1,6 +1,7 @@
 DELETE /api/v1/admin/users/<int:user_id> admin.deactivate_user
 DELETE /api/v1/employees/<employee_ref> employees.delete_employee
 GET /api/v1/admin/audit-logs admin.audit_logs
+GET /api/v1/admin/audit-logs/<int:log_id> audit_details.audit_log
 GET /api/v1/admin/audit-summary admin.audit_summary
 GET /api/v1/admin/integrations admin.integrations
 GET /api/v1/admin/linkable-employees user_links.linkable_employees

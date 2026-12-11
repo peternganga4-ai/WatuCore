@@ -17,10 +17,11 @@ def register_routes(app):
     from app.routes.platform import bp as platform_bp
     from app.routes.settings import bp as settings_bp
     from app.routes.user_links import bp as user_links_bp
+    from app.routes.audit_details import bp as audit_details_bp
 
     prefix = app.config.get("API_PREFIX", "/api/v1")
     for blueprint in (auth_bp, attendance_bp, comms_bp, employees_bp, leave_bp,
                       payroll_bp, performance_bp, recruitment_bp, admin_bp,
                       dashboard_bp, reports_bp, platform_bp, settings_bp, user_links_bp,
-                      documents_bp):
+                      documents_bp, audit_details_bp):
         app.register_blueprint(blueprint, url_prefix=prefix + blueprint.url_prefix)
