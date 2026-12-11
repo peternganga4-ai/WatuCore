@@ -10,7 +10,7 @@ from flask import current_app
 from app.extensions import db
 from app.models import EmployeeDocument
 from app.services.audit_service import audit
-from app.services.document_storage import check_upload, get_storage
+from app.services.document_storage import check_upload, discard_file, get_storage
 from app.utils.dates import naive_utcnow
 from .access import target_employee
 from .categories import tenant_category
@@ -59,6 +59,6 @@ def upload_document(principal, employee_ref, upload, form: dict) -> dict:
         db.session.commit()
     except BaseException:
         db.session.rollback()
-        storage.delete(stored.key)
+        discard_file(storage, stored.key)  # never hides the error being raised
         raise
     return document.to_dict()

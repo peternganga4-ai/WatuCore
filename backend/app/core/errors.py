@@ -74,3 +74,10 @@ class TenantError(ApiError):
 
     status_code = HTTPStatus.FORBIDDEN
     default_message = "You cannot access this organisation."
+
+
+class StorageUnavailableError(ApiError):
+    """File storage could not be read or reached. Says nothing about which file."""
+
+    status_code = HTTPStatus.SERVICE_UNAVAILABLE
+    default_message = "Document storage is unavailable right now. Please try again later."

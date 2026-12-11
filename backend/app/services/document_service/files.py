@@ -1,11 +1,9 @@
 """Serving a stored document to an authorised caller."""
 
-from flask import send_file
-
 from app.core.errors import NotFoundError
 from app.extensions import db
 from app.services.audit_service import audit
-from app.services.document_storage import get_storage
+from app.services.document_storage import get_storage, private_file_response
 from .access import get_document
 
 FILE_MISSING = ("This document's file is missing from storage. "
@@ -29,14 +27,14 @@ def document_download(principal, document_id: int):
               organisation_id=principal.organisation_id)
         db.session.commit()
         raise NotFoundError(FILE_MISSING)
-    path = storage.open_path(document.storage_key)
-    audit("document.downloaded", actor=principal.user, resource_type="employee_document",
-          resource_id=document.id, summary=f"Document #{document.id} downloaded",
-          organisation_id=principal.organisation_id)
-    db.session.commit()
-    response = send_file(path, mimetype=document.content_type, as_attachment=True,
-                         download_name=document.original_filename, max_age=0,
-                         conditional=False, etag=False)
-    response.headers["Cache-Control"] = "private, no-store"
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    return response
+    handle = storage.open(document.storage_key)  # opened before the audit claims success
+    try:
+        audit("document.downloaded", actor=principal.user, resource_type="employee_document",
+              resource_id=document.id, summary=f"Document #{document.id} downloaded",
+              organisation_id=principal.organisation_id)
+        db.session.commit()
+    except BaseException:
+        handle.close()
+        raise
+    # Server-determined type and sanitised name; always an attachment, never inline.
+    return private_file_response(handle, document.content_type, document.original_filename)

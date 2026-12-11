@@ -1,17 +1,16 @@
 """Local-disk storage under one private root directory."""
 
-import hashlib
 import os
 import re
 import secrets
 import tempfile
 from dataclasses import dataclass
 
-from app.core.errors import NotFoundError, ValidationError
+from app.core.errors import NotFoundError, StorageUnavailableError
+from .limits import read_limited
 
 # Keys are generated here only, so a key can never reach outside the root.
 KEY_PATTERN = re.compile(r"^[0-9a-f]{2}/[0-9a-f]{32}$")
-CHUNK = 64 * 1024
 
 
 @dataclass(frozen=True)
@@ -36,20 +35,12 @@ class LocalDocumentStorage:
         key = f"{token[:2]}/{token}"
         folder = os.path.dirname(self._path(key))
         os.makedirs(folder, mode=0o700, exist_ok=True)
-        digest, size = hashlib.sha256(), 0
         # Written to a temp file and renamed at the end, so a partial upload never appears
         # under a real key.
         handle, temp_path = tempfile.mkstemp(dir=folder, prefix=".upload-")
         try:
             with os.fdopen(handle, "wb") as target:
-                while chunk := stream.read(CHUNK):
-                    size += len(chunk)
-                    if size > max_bytes:
-                        raise ValidationError({"file": ["The file is larger than allowed."]})
-                    digest.update(chunk)
-                    target.write(chunk)
-            if size == 0:
-                raise ValidationError({"file": ["The file is empty."]})
+                _, size, sha256 = read_limited(stream, max_bytes, target)
             # Readable by the app user only: files are served through the API, never directly.
             os.chmod(temp_path, 0o600)
             os.replace(temp_path, self._path(key))
@@ -57,7 +48,7 @@ class LocalDocumentStorage:
             if os.path.exists(temp_path):
                 os.remove(temp_path)
             raise
-        return StoredFile(key=key, size=size, sha256=digest.hexdigest())
+        return StoredFile(key=key, size=size, sha256=sha256)
 
     def exists(self, key: str) -> bool:
         try:
@@ -78,11 +69,17 @@ class LocalDocumentStorage:
                             if KEY_PATTERN.match(f"{folder}/{name}"))
         return keys
 
-    def open_path(self, key: str) -> str:
+    def open(self, key: str):
+        """The stored file, opened read-only; the caller (or its response) closes it."""
         path = self._path(key)
         if not os.path.isfile(path):
             raise NotFoundError("The file could not be found.")
-        return path
+        try:
+            return open(path, "rb")
+        except FileNotFoundError:  # removed between the check and the open
+            raise NotFoundError("The file could not be found.") from None
+        except OSError:  # e.g. unreadable: a server-side fault, not a missing file
+            raise StorageUnavailableError() from None
 
     def delete(self, key: str) -> None:
         path = self._path(key)

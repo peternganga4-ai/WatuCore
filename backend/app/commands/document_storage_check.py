@@ -9,6 +9,7 @@ always rolled back. Exit status: 0 consistent, 1 problems found, 2 storage unrea
 import click
 from sqlalchemy import text
 
+from app.core.errors import StorageUnavailableError
 from app.extensions import db
 from app.models import Employee, EmployeeDocument
 from app.services.document_storage import get_storage
@@ -52,9 +53,9 @@ def register_document_commands(app) -> None:
         """Report document records without files and files without records (read-only)."""
         try:
             report = storage_report(get_storage())
-        except OSError as error:
-            click.echo("Document storage could not be read "
-                       f"({error.strerror or type(error).__name__}). Check that "
+        except (OSError, StorageUnavailableError) as error:
+            reason = getattr(error, "strerror", None) or type(error).__name__
+            click.echo(f"Document storage could not be read ({reason}). Check that "
                        "DOCUMENT_STORAGE_PATH points to a readable folder.", err=True)
             raise click.exceptions.Exit(2)
         _echo_report(report)
