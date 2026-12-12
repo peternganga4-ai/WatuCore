@@ -55,8 +55,8 @@ def register_document_commands(app) -> None:
             report = storage_report(get_storage())
         except (OSError, StorageUnavailableError) as error:
             reason = getattr(error, "strerror", None) or type(error).__name__
-            click.echo(f"Document storage could not be read ({reason}). Check that "
-                       "DOCUMENT_STORAGE_PATH points to a readable folder.", err=True)
+            click.echo(f"Document storage could not be read ({reason}). Check "
+                       "DOCUMENT_STORAGE_BACKEND and its path or R2 settings.", err=True)
             raise click.exceptions.Exit(2)
         _echo_report(report)
         problems = report["missing"] or report["orphans"] or report["photos_missing"]

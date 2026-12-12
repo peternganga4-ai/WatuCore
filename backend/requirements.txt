@@ -20,4 +20,8 @@ email-validator==2.2.0
 psycopg2-binary==2.9.9
 python-dotenv==1.0.1
 gunicorn==22.0.0
+# Cloudflare R2 document storage (DOCUMENT_STORAGE_BACKEND=r2); loaded only when selected.
+# botocore pinned with it: boto3 1.44.23 requires botocore 1.44.23 or a later 1.44 release.
+boto3==1.44.23
+botocore==1.44.23
 pytest==8.2.2

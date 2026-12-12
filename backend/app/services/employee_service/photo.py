@@ -65,5 +65,5 @@ def photo_response(principal, employee_ref):
     if not employee.photo_storage_key:
         raise NotFoundError("This employee has no profile photo.")
     # Shown inline (no download name); private, no-store, nosniff like documents.
-    handle = get_storage().open(employee.photo_storage_key)
+    handle = get_storage(PHOTO_MAX_BYTES).open(employee.photo_storage_key)
     return private_file_response(handle, employee.photo_content_type)

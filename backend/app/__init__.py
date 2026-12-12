@@ -8,6 +8,7 @@ from app.config import DEV_DATABASE_URL, resolve_config
 from app.config.database import with_utc_sessions
 from app.core.error_handlers import register_error_handlers
 from app.core.production_checks import check_production_settings
+from app.core.storage_checks import check_storage_settings
 from app.core.security_headers import register_security_headers
 from app.commands.document_storage_check import register_document_commands
 from app.commands.session_cleanup import register_session_commands
@@ -22,6 +23,8 @@ def create_app(config_name=None, config_object=None):
     # database. Never silently fall back to the development defaults.
     if not app.testing and app.config.get("DEBUG") is False:
         check_production_settings(app.config, DEV_DATABASE_URL, app.logger)
+    else:
+        check_storage_settings(app.config)  # no silent fallback from R2 to local
 
     proxy_count = int(app.config.get("PROXY_FIX_COUNT", 0) or 0)
     if proxy_count > 0:

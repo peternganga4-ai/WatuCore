@@ -25,6 +25,8 @@ class TestingConfig(BaseConfig):
     RATELIMIT_ENABLED = False
     INVITATION_RESEND_SECONDS = 0  # tests that need the cool-down set it themselves
     WTF_CSRF_ENABLED = False
+    # Tests never reach a real bucket, whatever backend/.env selects.
+    DOCUMENT_STORAGE_BACKEND = "local"
 
 
 class ProductionConfig(BaseConfig):

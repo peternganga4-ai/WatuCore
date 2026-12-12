@@ -48,9 +48,16 @@ class BaseConfig:
     INVITATION_RESEND_SECONDS = _int("INVITATION_RESEND_SECONDS", 60)
 
     # --- Employee documents -------------------------------------
-    # Private directory outside any web root; production must set an absolute path
-    # on persistent, backed-up storage (core/deployment_checks.py).
+    # "local" (default) or "r2" (private Cloudflare R2 bucket); see config/storage_settings.py.
+    DOCUMENT_STORAGE_BACKEND = os.getenv("DOCUMENT_STORAGE_BACKEND", "local")
+    # Local: a private directory outside any web root; production must set an absolute
+    # path on persistent, backed-up storage (core/storage_checks.py).
     DOCUMENT_STORAGE_PATH = os.getenv("DOCUMENT_STORAGE_PATH")
+    # R2: all four are required when selected. Never logged or shown to users.
+    R2_ENDPOINT_URL = os.getenv("R2_ENDPOINT_URL")
+    R2_BUCKET = os.getenv("R2_BUCKET")
+    R2_ACCESS_KEY_ID = os.getenv("R2_ACCESS_KEY_ID")
+    R2_SECRET_ACCESS_KEY = os.getenv("R2_SECRET_ACCESS_KEY")
     # Uploads are also bounded by MAX_CONTENT_LENGTH (4 MB) for the whole request.
     DOCUMENT_MAX_BYTES = _int("DOCUMENT_MAX_BYTES", 4 * 1024 * 1024 - 64 * 1024)
 

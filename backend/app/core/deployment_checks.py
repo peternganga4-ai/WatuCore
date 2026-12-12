@@ -8,6 +8,8 @@ from urllib.parse import urlsplit
 
 from sqlalchemy.engine import make_url
 
+from app.core.storage_checks import storage_problems
+
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1", "0.0.0.0"})
 SAFE_SSL_MODES = frozenset({"require", "verify-ca", "verify-full"})
 
@@ -54,14 +56,6 @@ def mail_problems(config) -> list[str]:
 def cookie_problems(config) -> list[str]:
     if not config.get("REFRESH_COOKIE_SECURE", True):
         return ["REFRESH_COOKIE_SECURE must be enabled: the session cookie needs HTTPS."]
-    return []
-
-
-def storage_problems(config) -> list[str]:
-    path = config.get("DOCUMENT_STORAGE_PATH") or ""
-    if not path.startswith("/"):
-        return ["Set DOCUMENT_STORAGE_PATH to an absolute, private, backed-up directory; "
-                "employee documents are stored there."]
     return []
 
 
