@@ -9,6 +9,8 @@ review each item against your hosting, then tick it off. Files in this folder:
 - [`docs/portfolio-hosting.md`](docs/portfolio-hosting.md): the portfolio hosting guide
   (Vercel + Render + Neon) using `frontend/vercel.json` and `render.yaml`, every environment
   variable, and the manual migration procedure.
+- [`docs/r2-document-storage.md`](docs/r2-document-storage.md): private Cloudflare R2 document
+  storage for Render, with the live verification procedure.
 
 ## Launch blockers (must be done before real customers)
 

@@ -4,6 +4,7 @@ A hosted portfolio deployment, not a commercial launch. Nothing here runs automa
 
 ```
 Browser -> Vercel (frontend/dist) --/api/*--> Render (gunicorn, wsgi:app) -> Neon PostgreSQL
+                                                                         \-> Cloudflare R2 (private)
 ```
 
 **Same origin.** The browser only talks to the Vercel domain; Vercel forwards `/api/*` to Render. The refresh cookie
@@ -37,6 +38,7 @@ Secrets (dashboard only, never in Git, logs or screenshots):
 | `SECRET_KEY`, `JWT_SECRET_KEY` | Two different random values, 32+ characters (Render generates them) |
 | `DATABASE_URL` | Neon connection string; must include `?sslmode=require` |
 | `MAIL_USERNAME`, `MAIL_PASSWORD` | SMTP login |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Bucket-scoped R2 token, Object Read & Write ([R2 guide](r2-document-storage.md)) |
 
 Configuration:
 
@@ -46,7 +48,8 @@ Configuration:
 | `PYTHON_VERSION` | `3.11` |
 | `GUNICORN_WORKERS` | `2`: fits the free instance's memory |
 | `PROXY_FIX_COUNT` | `1`: trust one proxy hop for client IPs in audit logs (see below) |
-| `DOCUMENT_STORAGE_PATH` | Absolute private directory for uploads (`/var/tmp/...` on Render) |
+| `DOCUMENT_STORAGE_BACKEND` | `r2`: documents and photos in a private Cloudflare R2 bucket ([R2 guide](r2-document-storage.md)) |
+| `R2_ENDPOINT_URL`, `R2_BUCKET` | `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` (or `.eu.`) and the bucket name; dashboard only |
 | `FRONTEND_URL` | Public `https://` Vercel address, used in email links |
 | `CORS_ORIGINS` | The same `https://` Vercel origin; never `*` or localhost |
 | `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USE_TLS`, `MAIL_DEFAULT_SENDER` | SMTP host and sender; required by the startup checks |
@@ -62,7 +65,7 @@ time, never the whole block, and read its output first.** Every `flask` command 
 falling back to `backend/.env`. Only `host/database` is printed, never the URL or password.
 
 ```bash
-cd ~/Projects/Watucore-clean/backend   # 1. Define the guard: *.neon.tech hosts with public DNS only; changes nothing.
+cd ~/Projects/Watucore/backend   # 1. Define the guard: *.neon.tech hosts with public DNS only; changes nothing.
 wc_guard() { WC_MODE="$1" .venv/bin/python -I - <<'PY'
 import ipaddress, os, socket, sys; from urllib.parse import parse_qs, urlsplit
 url = os.environ.get("DATABASE_URL", ""); u = urlsplit(url); q = parse_qs(u.query)
@@ -95,6 +98,7 @@ Step 6 must show `0009_employee_change_requests (head)` (newest in `backend/migr
 ## Limitations of the free tiers
 
 - Render Free sleeps after about 15 idle minutes; the next visit waits 30-60 s.
-- Render's filesystem is temporary: uploaded documents vanish on restart or deploy.
+- Render's filesystem is temporary (wiped on restart or deploy), so documents and photos are
+  kept in private Cloudflare R2 instead: see [`r2-document-storage.md`](r2-document-storage.md).
 - Startup requires SMTP settings; no rate limiting beyond the per-account lockout (nginx limits do not apply on Render).
 - Neon Free suspends idle compute (about a second to wake) and has a small storage quota.
