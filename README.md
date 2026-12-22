@@ -7,7 +7,25 @@ I built WatuCore after seeing HR staff get confused and frustrated by too many d
 **Status:** working portfolio project, built by me as the only developer. It is not yet ready for real payroll (see [What is not finished](#what-is-not-finished)).
 
 <!-- TODO: add your live demo link here once it is deployed. -->
-<!-- TODO: add 3 screenshots here: HR dashboard, employee profile, payroll run. Use demo data only. -->
+## Screenshots
+
+All people and figures shown are fictional demo data.
+
+**HR dashboard:** attendance, leave requests and payroll at a glance.
+
+![HR dashboard showing staff count, attendance rate, pending leave and monthly payroll](docs/screenshots/hr-dashboard.png)
+
+**Payroll:** the warning appears because this run uses sample tax tables, so the system will not let anyone approve or pay it.
+
+![Payroll page with a warning that sample figures cannot be approved or paid](docs/screenshots/payroll.png)
+
+**Employee records:** one searchable list instead of many spreadsheets.
+
+![Employee list with department, position and status](docs/screenshots/employees.png)
+
+**My documents:** staff see what HR has asked for and upload it privately.
+
+![An employee's documents page with one requested and one approved document](docs/screenshots/my-documents.png)
 
 ## What it does
 
